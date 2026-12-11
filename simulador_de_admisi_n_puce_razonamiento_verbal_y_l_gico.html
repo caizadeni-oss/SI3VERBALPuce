@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <!-- Configuración de codificación y vista adaptable para dispositivos móviles y de escritorio -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador de Admisión PUCE — Razonamiento Verbal y Lógico</title>
+
+  <!-- Carga de Tailwind CSS vía CDN para estilos modernos y responsivos -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Carga de tipografía Inter de Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <script>
+    // Configuración de Tailwind para usar Inter y colores institucionales refinados
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            puceBlue: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              600: '#1d4ed8',
+              700: '#1e40af',
+              800: '#1e3a8a',
+              900: '#172554',
+            },
+            puceGold: {
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ajustes suaves de desplazamiento y legibilidad editorial */
+    html {
+      scroll-behavior: smooth;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    .reading-prose p {
+      margin-bottom: 1.05rem;
+      line-height: 1.78;
+      text-align: justify;
+    }
+    /* Estilo personalizado para barra de desplazamiento en paneles laterales en escritorio */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(148, 163, 184, 0.12);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(71, 85, 105, 0.7);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 min-h-screen antialiased selection:bg-blue-600 selection:text-white">
+
+  <!-- Contenedor principal de la aplicación -->
+  <div id="app" class="min-h-screen flex flex-col">
+
+    <!-- Barra superior fija con título, temporizador de 30 min y acciones -->
+    <header class="sticky top-0 z-40 bg-white/95 dark:bg-slate-900/95 backdrop-blur border-b border-slate-200 dark:border-slate-800 shadow-sm">
+      <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
+        <!-- Identidad del simulador -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-800 to-blue-600 text-amber-300 flex items-center justify-center font-extrabold text-sm shadow shrink-0">
+            PUCE
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 dark:text-white truncate">
+              Simulador de Admisión — Razonamiento Verbal y Lógico
+            </h1>
+            <p class="text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+              7 ejes verbales · 5 lecturas extensas (25 preguntas) · 3 conclusiones lógicas
+            </p>
+          </div>
+        </div>
+
+        <!-- Controles: Temporizador, Botón Finalizar/Reiniciar y Tema -->
+        <div class="flex items-center gap-2 sm:gap-3 ml-auto">
+          <!-- Indicador de progreso respondido -->
+          <div id="progressBadge" class="hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-slate-800 text-xs font-semibold text-slate-700 dark:text-slate-300">
+            <span>Respondidas:</span>
+            <span id="answeredCount" class="text-blue-700 dark:text-blue-400 font-bold">0</span>
+            <span>/</span>
+            <span id="totalCount">77</span>
+          </div>
+
+          <!-- Cronómetro de 30:00 -->
+          <div id="timerBox" class="flex items-center gap-2 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 font-mono text-sm sm:text-base font-bold transition-colors">
+            <span aria-hidden="true">⏱️</span>
+            <span id="timerDisplay" class="text-slate-800 dark:text-slate-100">30:00</span>
+          </div>
+
+          <!-- Botón de modo oscuro/claro -->
+          <button
+            id="themeToggleBtn"
+            type="button"
+            aria-label="Cambiar tema visual"
+            class="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition text-sm"
+          >
+            <span id="themeIcon">🌙</span>
+          </button>
+
+          <!-- Botón principal de acción: Iniciar / Entregar / Nuevo Simulador -->
+          <button
+            id="primaryActionBtn"
+            type="button"
+            class="px-3.5 sm:px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer"
+          >
+            Comenzar (30m)
+          </button>
+        </div>
+      </div>
+
+      <!-- Barra de progreso lineal superior -->
+      <div class="w-full h-1 bg-slate-100 dark:bg-slate-800">
+        <div id="topProgressBar" class="h-full bg-gradient-to-r from-blue-700 via-blue-600 to-amber-500 transition-all duration-300" style="width: 0%;"></div>
+      </div>
+    </header>
+
+    <!-- Banner de notificaciones no bloqueante (reemplaza alert/confirm) -->
+    <div id="notificationBanner" class="hidden max-w-5xl w-full mx-auto px-4 pt-4">
+      <div id="notificationInner" class="rounded-2xl p-4 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm">
+        <p id="notificationText" class="text-sm font-medium"></p>
+        <div id="notificationActions" class="flex items-center gap-2 shrink-0"></div>
+      </div>
+    </div>
+
+    <!-- Contenido principal -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-6">
+
+      <!-- PANTALLA DE BIENVENIDA E INSTRUCCIONES -->
+      <section id="introSection" class="space-y-6">
+        <div class="rounded-3xl bg-gradient-to-br from-blue-900 via-blue-800 to-slate-900 text-white p-6 sm:p-10 shadow-lg relative overflow-hidden">
+          <div class="relative z-10 max-w-3xl space-y-4">
+            <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400/20 text-amber-200 border border-amber-300/30 text-xs font-semibold tracking-wide uppercase">
+              Preparación Examen de Ingreso · Nivel Universitario
+            </span>
+            <h2 class="text-2xl sm:text-4xl font-extrabold tracking-tight leading-tight">
+              Simulador Integral de Razonamiento Verbal y Conclusiones Lógicas
+            </h2>
+            <p class="text-blue-100 text-sm sm:text-base leading-relaxed">
+              Diseñado con rigor académico para evaluar precisión léxica, análisis de relaciones semánticas, comprensión lectora profunda y validez deductiva. Cada intento baraja automáticamente el orden de las opciones de respuesta para evitar memorización mecánica o patrones fijos.
+            </p>
+            <div class="pt-2 flex flex-wrap gap-3">
+              <button
+                id="startExamBtn"
+                type="button"
+                class="px-6 py-3 rounded-2xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-bold text-sm sm:text-base shadow-md transition cursor-pointer"
+              >
+                Iniciar Prueba de 30 Minutos
+              </button>
+              <button
+                id="previewStructureBtn"
+                type="button"
+                class="px-5 py-3 rounded-2xl bg-white/10 hover:bg-white/20 text-white font-semibold text-sm sm:text-base border border-white/20 transition cursor-pointer"
+              >
+                Ver Estructura de la Prueba
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjetas de estructura de la prueba -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 sm:gap-6">
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400 mb-1">Bloque I · 7 Ejes Verbales</div>
+            <h3 class="text-lg font-bold mb-2">49 Ejercicios de Aptitud</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              7 Sinónimos, 7 Antónimos, 7 Términos Excluidos, 7 Analogías, 7 Rasgos Inherentes («siempre tiene»), 7 Completar Oraciones y 7 Ordenar Oraciones.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400 mb-1">Bloque II · 5 Textos Extensos</div>
+            <h3 class="text-lg font-bold mb-2">25 Preguntas de Lectura</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Cinco lecturas académicas de más de 500 palabras cada una, con 5 preguntas por texto: idea principal, título adecuado, inferencias, tono/propósito y datos literales.
+            </p>
+          </div>
+
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-400 mb-1">Bloque III · Razonamiento Deductivo</div>
+            <h3 class="text-lg font-bold mb-2">3 Conclusiones Lógicas</h3>
+            <p class="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Evaluación de inferencia válida, condiciones necesarias y suficientes, y refutación de falacias o conclusiones no garantizadas por las premisas.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- INTERFAZ DEL EXAMEN ACTIVO -->
+      <section id="examSection" class="hidden space-y-6">
+        <!-- Navegación por pestañas / secciones -->
+        <nav aria-label="Secciones del simulador" class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-2 shadow-sm overflow-x-auto">
+          <div id="sectionTabs" class="flex items-center gap-1.5 min-w-max">
+            <!-- Generado dinámicamente -->
+          </div>
+        </nav>
+
+        <!-- Contenedor dinámico de preguntas de la sección activa -->
+        <div id="activeSectionContainer" class="space-y-6">
+          <!-- Generado dinámicamente -->
+        </div>
+
+        <!-- Barra inferior de navegación entre secciones y entrega -->
+        <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-4 flex flex-wrap items-center justify-between gap-3 shadow-sm">
+          <button
+            id="prevSectionBtn"
+            type="button"
+            class="px-4 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 hover:bg-slate-100 dark:hover:bg-slate-800 text-sm font-semibold transition cursor-pointer"
+          >
+            ← Sección Anterior
+          </button>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button
+              id="submitExamBtn"
+              type="button"
+              class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold shadow-sm transition cursor-pointer"
+            >
+              Calificar y Finalizar Prueba
+            </button>
+            <button
+              id="nextSectionBtn"
+              type="button"
+              class="px-4 py-2.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-sm font-semibold transition cursor-pointer"
+            >
+              Siguiente Sección →
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANTALLA DE RESULTADOS Y RETROALIMENTACIÓN DETALLADA -->
+      <section id="resultsSection" class="hidden space-y-6">
+        <!-- Resumen global -->
+        <div class="rounded-3xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-2">
+              <span id="resultStatusTag" class="inline-block px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-blue-100 dark:bg-blue-900/50 text-blue-800 dark:text-blue-200">
+                Evaluación Completada
+              </span>
+              <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">
+                Resultado del Simulador PUCE
+              </h2>
+              <p id="resultMessage" class="text-sm sm:text-base text-slate-600 dark:text-slate-400 max-w-2xl">
+                Revisa tu desempeño por categoría y analiza la justificación detallada de cada ítem.
+              </p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-4">
+              <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-5 py-4 text-center min-w-[130px]">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Aciertos</div>
+                <div id="scoreFraction" class="text-2xl sm:text-3xl font-extrabold text-blue-700 dark:text-blue-400 mt-0.5">0/77</div>
+              </div>
+              <div class="rounded-2xl bg-slate-50 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 px-5 py-4 text-center min-w-[130px]">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400 uppercase">Porcentaje</div>
+                <div id="scorePercentage" class="text-2xl sm:text-3xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">0%</div>
+              </div>
+              <button
+                id="retakeExamBtn"
+                type="button"
+                class="px-5 py-3.5 rounded-2xl bg-blue-700 hover:bg-blue-800 text-white font-bold text-sm shadow-sm transition cursor-pointer"
+              >
+                Nuevo Intento (Barajar)
+              </button>
+            </div>
+          </div>
+
+          <!-- Desglose por bloque/categoría -->
+          <div id="categoryBreakdownGrid" class="mt-6 pt-6 border-t border-slate-200 dark:border-slate-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <!-- Generado dinámicamente -->
+          </div>
+        </div>
+
+        <!-- Filtros de revisión de preguntas -->
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex flex-wrap items-center gap-2" id="reviewFilters">
+            <button data-filter="all" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white cursor-pointer">
+              Todas las Preguntas
+            </button>
+            <button data-filter="incorrect" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+              Solo Incorrectas / Sin Responder
+            </button>
+            <button data-filter="correct" type="button" class="filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer">
+              Solo Correctas
+            </button>
+          </div>
+        </div>
+
+        <!-- Listado detallado de revisión -->
+        <div id="reviewListContainer" class="space-y-4">
+          <!-- Generado dinámicamente -->
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Pie de página -->
+    <footer class="border-t border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 py-5 mt-10">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500 dark:text-slate-400">
+        <p>Simulador de Práctica Académica · Aptitud Verbal y Razonamiento Lógico (Nivel Admisión Universitaria)</p>
+        <p>Opciones barajadas aleatoriamente en cada sesión · Temporizador de 30:00</p>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * BANCO DE CONTENIDOS DEL SIMULADOR DE ADMISIÓN PUCE
+     * Contiene:
+     * - 7 ejercicios de Sinónimos
+     * - 7 ejercicios de Antónimos
+     * - 7 ejercicios de Término Excluido
+     * - 7 ejercicios de Analogías
+     * - 7 ejercicios de Rasgos Inherentes ("... siempre tiene")
+     * - 7 ejercicios de Completar Oraciones
+     * - 7 ejercicios de Ordenar Oraciones
+     * - 5 lecturas de más de 500 palabras cada una, con 5 preguntas cada una
+     *   (Idea principal, título del texto, inferencias, tono/propósito, literal)
+     * - 3 ejercicios de Conclusiones Lógicas
+     * Total: 49 + 25 + 3 = 77 preguntas.
+     *
+     * Nota de diseño antiatrampa:
+     * Cada pregunta define `correctText` y `distractors` (4 opciones en total).
+     * Al inicializar o reiniciar cada simulación, `shuffleArray` baraja el orden
+     * de las opciones de cada pregunta de forma independiente, evitando que la
+     * respuesta correcta ocupe siempre el mismo literal o un patrón predecible.
+     * =========================================================================
+     */
+
+    const EXAM_DATA = {
+      verbalSections: [
+        {
+          id: "sinonimos",
+          title: "1. Sinónimos",
+          subtitle: "Seleccione la palabra o expresión de significado más cercano y preciso en contexto culto.",
+          items: [
+            {
+              id: "sin-1",
+              prompt: "CONSPICUO",
+              context: "Fue designado para presidir el consejo académico por su trayectoria conspicua en investigación histórica.",
+              correctText: "Ilustre y sobresaliente",
+              distractors: [
+                "Sigiloso y reservado",
+                "Inconstante y voluble",
+                "Modesto y apocado"
+              ],
+              explanation: "«Conspicuo» significa ilustre, visible, sobresaliente o notable por sus méritos."
+            },
+            {
+              id: "sin-2",
+              prompt: "EFÍMERO",
+              context: "El entusiasmo provocado por aquella campaña resultó efímero ante las exigencias estructurales del proyecto.",
+              correctText: "Pasajero y fugaz",
+              distractors: [
+                "Perenne y constante",
+                "Profundo y meditado",
+                "Irreversible y definitivo"
+              ],
+              explanation: "«Efímero» alude a lo que dura poco tiempo o es de corta existencia, como lo pasajero o fugaz."
+            },
+            {
+              id: "sin-3",
+              prompt: "PROLIJO",
+              context: "Presentó un informe prolijo en el que cada variable estadística quedó debidamente contrastada.",
+              correctText: "Minucioso y esmerado",
+              distractors: [
+                "Sumario y apresurado",
+                "Confuso y ambiguo",
+                "Superfluo y ocioso"
+              ],
+              explanation: "En el registro culto contemporáneo, «prolijo» significa cuidadoso, minucioso o elaborado con gran detalle."
+            },
+            {
+              id: "sin-4",
+              prompt: "INEXORABLE",
+              context: "El avance de la erosión costera seguía un curso inexorable que obligaba a replantear la planificación urbana.",
+              correctText: "Implacable e inevitable",
+              distractors: [
+                "Indulgente y flexible",
+                "Fortuito y errático",
+                "Reversible y tenue"
+              ],
+              explanation: "«Inexorable» describe aquello que no se puede detener, evitar o ablandar; es implacable o inevitable."
+            },
+            {
+              id: "sin-5",
+              prompt: "PERSPICAZ",
+              context: "Su lectura perspicaz de las tensiones diplomáticas permitió anticipar el desenlace de la cumbre.",
+              correctText: "Agudo y sagaz",
+              distractors: [
+                "Ingenuo y crédulo",
+                "Distraído y negligente",
+                "Dogmático y rígido"
+              ],
+              explanation: "«Perspicaz» se aplica a quien posee agudeza mental y sagacidad para advertir lo que pasa desapercibido."
+            },
+            {
+              id: "sin-6",
+              prompt: "VENIA",
+              context: "Solicitó la venia del tribunal antes de incorporar un nuevo argumento a su defensa oral.",
+              correctText: "Permiso o autorización",
+              distractors: [
+                "Sanción o reprimenda",
+                "Renuncia o dimisión",
+                "Objeción o réplica"
+              ],
+              explanation: "«Venia» significa licencia o permiso que se pide para ejecutar algo con decoro o respeto."
+            },
+            {
+              id: "sin-7",
+              prompt: "AUSTERO",
+              context: "Mantuvo un estilo de vida austero, centrado en el estudio y alejado de toda ostentación material.",
+              correctText: "Sobrio y severo",
+              distractors: [
+                "Suntuoso y opulento",
+                "Frívolo y disipado",
+                "Exuberante y barroco"
+              ],
+              explanation: "«Austero» remite a lo sobrio, moderado y sin adornos ni lujos superfluos."
+            }
+          ]
+        },
+        {
+          id: "antonimos",
+          title: "2. Antónimos",
+          subtitle: "Identifique el término de sentido opuesto o contrario al vocablo propuesto.",
+          items: [
+            {
+              id: "ant-1",
+              prompt: "DILAPIDAR",
+              context: "A diferencia de quienes optan por _______ los recursos públicos, la nueva gestión priorizó la reserva fiscal.",
+              correctText: "Ahorrar o preservar",
+              distractors: [
+                "Derrochar o malgastar",
+                "Disipar o consumir",
+                "Despilfarrar o dilapidar"
+              ],
+              explanation: "«Dilapidar» significa malgastar o derrochar bienes; su antónimo es ahorrar o preservar."
+            },
+            {
+              id: "ant-2",
+              prompt: "LACÓNICO",
+              context: "Mientras el primer perito fue _______, el segundo ofreció una exposición extensa y detallada.",
+              correctText: "Verborreico o expansivo",
+              distractors: [
+                "Conciso o breve",
+                "Parco o escueto",
+                "Reservado o silencioso"
+              ],
+              explanation: "«Lacónico» significa breve y conciso al hablar; se opone a verborreico o expansivo."
+            },
+            {
+              id: "ant-3",
+              prompt: "ABULIA",
+              context: "La _______ inicial dio paso a una determinación firme cuando el equipo asumió la dirección del proyecto.",
+              correctText: "Iniciativa y dinamismo",
+              distractors: [
+                "Apatía y desgano",
+                "Indiferencia y letargo",
+                "Desidia y pasividad"
+              ],
+              explanation: "«Abulia» es la falta de voluntad o energía; su contrario es iniciativa y dinamismo."
+            },
+            {
+              id: "ant-4",
+              prompt: "AMBIGUO",
+              context: "Buscaban una cláusula _______ que evitara las interpretaciones equívocas del contrato anterior.",
+              correctText: "Unívoco y preciso",
+              distractors: [
+                "Equívoco y confuso",
+                "Anfibológico y vago",
+                "Dudoso y oscuro"
+              ],
+              explanation: "«Ambiguo» admite distintos sentidos o genera confusión; lo opuesto es unívoco y preciso."
+            },
+            {
+              id: "ant-5",
+              prompt: "ENCOMIAR",
+              context: "La crítica especializada optó por _______ el rigor metodológico de la obra, en lugar de censurarla.",
+              correctText: "Vituperar o censurar",
+              distractors: [
+                "Elogiar o loar",
+                "Ensalzar o celebrar",
+                "Aplaudir o exaltar"
+              ],
+              explanation: "«Encomiar» significa alabar o elogiar; su antónimo es vituperar o censurar."
+            },
+            {
+              id: "ant-6",
+              prompt: "PRÓDIGO",
+              context: "Su conducta _______ contrastaba con la actitud mezquina de quien regateaba cada aporte comunitario.",
+              correctText: "Tacaño o avaro",
+              distractors: [
+                "Generoso o dadivoso",
+                "Espléndido o munífico",
+                "Liberal o desprendido"
+              ],
+              explanation: "«Pródigo» es quien gasta con prodigalidad o generosidad excesiva; se opone a tacaño o avaro."
+            },
+            {
+              id: "ant-7",
+              prompt: "EFICAZ",
+              context: "El protocolo resultó _______ frente a las nuevas variantes del problema, por lo que debió ser sustituido.",
+              correctText: "Ineficaz o estéril",
+              distractors: [
+                "Efectivo o resolutivo",
+                "Operativo o idóneo",
+                "Conducente o fructífero"
+              ],
+              explanation: "«Eficaz» implica la capacidad de lograr el efecto deseado; su opuesto directo es ineficaz o estéril."
+            }
+          ]
+        },
+        {
+          id: "termino_excluido",
+          title: "3. Término Excluido",
+          subtitle: "Señale la palabra que no comparte el campo semántico o el vínculo conceptual con las demás.",
+          items: [
+            {
+              id: "tex-1",
+              prompt: "Término excluido respecto a: PARADIGMA",
+              context: "Determine qué término se aparta del núcleo conceptual asociado a «paradigma» en el ámbito científico y filosófico.",
+              correctText: "Anomalía",
+              distractors: [
+                "Modelo",
+                "Patrón",
+                "Arquetipo"
+              ],
+              explanation: "Modelo, patrón y arquetipo remiten a referentes o matrices ejemplares; «anomalía» designa lo que diverge o no encaja en el modelo."
+            },
+            {
+              id: "tex-2",
+              prompt: "Término excluido respecto a: RETICENCIA",
+              context: "Identifique el vocablo que no guarda relación de sinonimia o cercanía semántica con «reticencia».",
+              correctText: "Franqueza",
+              distractors: [
+                "Reserva",
+                "Cautela",
+                "Suspicacia"
+              ],
+              explanation: "Reserva, cautela y suspicacia implican recelo o contención al expresarse; «franqueza» significa claridad y apertura sin reservas."
+            },
+            {
+              id: "tex-3",
+              prompt: "Término excluido respecto a: CORROBORAR",
+              context: "¿Qué palabra queda excluida del conjunto vinculado a la verificación o confirmación de un hecho?",
+              correctText: "Refutar",
+              distractors: [
+                "Ratificar",
+                "Confirmar",
+                "Validar"
+              ],
+              explanation: "Ratificar, confirmar y validar respaldan la veracidad de algo; «refutar» consiste en impugnar y contradecir con argumentos."
+            },
+            {
+              id: "tex-4",
+              prompt: "Término excluido respecto a: AFORISMO",
+              context: "Señale el término que no pertenece al grupo de enunciados breves y sentenciosos de intención doctrinal o moral.",
+              correctText: "Monografía",
+              distractors: [
+                "Máxima",
+                "Sentencia",
+                "Apotegma"
+              ],
+              explanation: "Máxima, sentencia y apotegma son expresiones breves y condensadas; una «monografía» es un estudio extenso y sistemático sobre un tema."
+            },
+            {
+              id: "tex-5",
+              prompt: "Término excluido respecto a: DELEZNABLE",
+              context: "Identifique el término ajeno al campo semántico de fragilidad, inconsistencia o falta de solidez.",
+              correctText: "Robusto",
+              distractors: [
+                "Frágil",
+                "Endeble",
+                "Caduco"
+              ],
+              explanation: "Frágil, endeble y caduco aluden a poca resistencia o duración; «robusto» significa fuerte, firme y vigoroso."
+            },
+            {
+              id: "tex-6",
+              prompt: "Término excluido respecto a: INHERENTE",
+              context: "Determine cuál de las opciones no comparte la idea de pertenencia esencial e inseparable.",
+              correctText: "Adventicio",
+              distractors: [
+                "Intrínseco",
+                "Connato",
+                "Esencial"
+              ],
+              explanation: "Intrínseco, connato y esencial expresan cualidades propias o constitutivas; «adventicio» significa que sobreviene de manera externa o accidental."
+            },
+            {
+              id: "tex-7",
+              prompt: "Término excluido respecto a: DISCERNIR",
+              context: "Elija la palabra que no se asocia con la acción intelectual de distinguir o percibir con claridad.",
+              correctText: "Confundir",
+              distractors: [
+                "Distinguir",
+                "Discriminar",
+                "Dilucidar"
+              ],
+              explanation: "Distinguir, discriminar y dilucidar implican aclarar o separar conceptos; «confundir» implica mezclar o indistinguir."
+            }
+          ]
+        },
+        {
+          id: "analogias",
+          title: "4. Analogías",
+          subtitle: "Reconozca la relación análoga (causa-efecto, parte-todo, instrumento-función, intensidad, etc.) más precisa.",
+          items: [
+            {
+              id: "ana-1",
+              prompt: "TERMÓMETRO : TEMPERATURA ::",
+              context: "Seleccione el par que reproduzca la misma relación entre instrumento de medición y magnitud observada.",
+              correctText: "Barómetro : presión atmosférica",
+              distractors: [
+                "Brújula : marea oceánica",
+                "Sismógrafo : humedad relativa",
+                "Cronómetro : latitud geográfica"
+              ],
+              explanation: "El termómetro mide la temperatura; del mismo modo, el barómetro mide la presión atmosférica."
+            },
+            {
+              id: "ana-2",
+              prompt: "SEQUÍA : COSECHA ::",
+              context: "Identifique el par que conserva el vínculo de factor adverso que afecta o reduce un resultado productivo.",
+              correctText: "Granizada : frutales",
+              distractors: [
+                "Riego : fertilidad",
+                "Poda : floración",
+                "Abono : germinación"
+              ],
+              explanation: "Una sequía perjudica o malogra la cosecha; análogamente, una granizada daña los frutales."
+            },
+            {
+              id: "ana-3",
+              prompt: "PRÓLOGO : LIBRO ::",
+              context: "Busque la relación equivalente de sección introductoria o preliminar respecto a una obra mayor.",
+              correctText: "Obertura : ópera",
+              distractors: [
+                "Epílogo : capítulo",
+                "Índice : apéndice",
+                "Glosario : portada"
+              ],
+              explanation: "El prólogo introduce un libro; la obertura cumple una función introductoria respecto a una ópera."
+            },
+            {
+              id: "ana-4",
+              prompt: "MURMURAR : GRITAR ::",
+              context: "Determine el par que reproduce la gradación de intensidad o volumen en la emisión de la voz.",
+              correctText: "Susurrar : vociferar",
+              distractors: [
+                "Callar : escuchar",
+                "Leer : redactar",
+                "Dialogar : debatir"
+              ],
+              explanation: "Murmurar y gritar representan polos opuestos de intensidad vocal; susurrar y vociferar mantienen esa misma graduación."
+            },
+            {
+              id: "ana-5",
+              prompt: "VACUNA : INMUNIDAD ::",
+              context: "Seleccione la pareja que expresa el medio preventivo orientado a generar una condición protectora.",
+              correctText: "Capacitación : competencia",
+              distractors: [
+                "Fatiga : descanso",
+                "Descuidar : accidente",
+                "Contagio : prevención"
+              ],
+              explanation: "La vacuna se administra para generar inmunidad; la capacitación se imparte para desarrollar competencia."
+            },
+            {
+              id: "ana-6",
+              prompt: "ARCHIPIÉLAGO : ISLA ::",
+              context: "Reconozca la relación de conjunto colectivo frente a su elemento constitutivo.",
+              correctText: "Constelación : estrella",
+              distractors: [
+                "Bosque : madera",
+                "Ejército : cuartel",
+                "Biblioteca : estante"
+              ],
+              explanation: "Un archipiélago es un conjunto de islas; una constelación es un agrupamiento de estrellas."
+            },
+            {
+              id: "ana-7",
+              prompt: "PLAGIO : AUTORÍA ::",
+              context: "Elija el par donde el primer término vulnera o usurpa el principio representado por el segundo.",
+              correctText: "Usurpación : legitimidad",
+              distractors: [
+                "Citación : crédito",
+                "Traducción : fidelidad",
+                "Edición : difusión"
+              ],
+              explanation: "El plagio atenta contra la autoría legítima de una obra; la usurpación vulnera la legitimidad de un cargo o derecho."
+            }
+          ]
+        },
+        {
+          id: "rasgos_inherentes",
+          title: "5. Rasgos Inherentes («... Siempre Tiene»)",
+          subtitle: "Determine el atributo esencial, necesario e inseparable que define al concepto enunciado.",
+          items: [
+            {
+              id: "ras-1",
+              prompt: "Un CONFLICTO siempre tiene...",
+              context: "Piense en la condición necesaria para que exista propiamente un conflicto (no un simple desacuerdo pasivo).",
+              correctText: "Posturas o intereses en tensión",
+              distractors: [
+                "Intervención de un mediador",
+                "Cobertura de medios de comunicación",
+                "Resolución mediante acuerdo legal"
+              ],
+              explanation: "Un conflicto supone por definición intereses, valores o posiciones contrapuestas en tensión; puede existir sin mediadores ni acuerdos finales."
+            },
+            {
+              id: "ras-2",
+              prompt: "Una HIPÓTESIS científica siempre tiene...",
+              context: "Identifique el rasgo constitutivo indispensable de una hipótesis en investigación empírica.",
+              correctText: "Un enunciado susceptible de contrastación",
+              distractors: [
+                "Confirmación experimental definitiva",
+                "Formulaciones matemáticas complejas",
+                "Publicación en revista indexada"
+              ],
+              explanation: "Una hipótesis es una conjetura formulada para ser puesta a prueba o contrastada; no requiere estar ya confirmada ni publicada."
+            },
+            {
+              id: "ras-3",
+              prompt: "Un ARCHIVO histórico siempre tiene...",
+              context: "Seleccione el elemento inherente a la noción de archivo como acervo documental.",
+              correctText: "Registros o documentos conservados",
+              distractors: [
+                "Acceso abierto en formato digital",
+                "Edificio patrimonial del siglo XIX",
+                "Personal especializado en restauración"
+              ],
+              explanation: "Un archivo consiste esencialmente en un conjunto organizado de documentos o registros conservados; puede ser físico o digital y no exige un edificio antiguo."
+            },
+            {
+              id: "ras-4",
+              prompt: "Una CONSTITUCIÓN política siempre tiene...",
+              context: "Determine el rasgo esencial que caracteriza a una constitución en sentido jurídico-político.",
+              correctText: "Normas fundamentales de organización del poder",
+              distractors: [
+                "Un sistema de voto electrónico",
+                "Más de doscientos artículos escritos",
+                "Reformas aprobadas cada década"
+              ],
+              explanation: "Toda constitución establece las reglas básicas de organización del poder y límites jurídicos, sin importar su extensión o mecanismo de reforma."
+            },
+            {
+              id: "ras-5",
+              prompt: "Un DIÁLOGO siempre tiene...",
+              context: "Elija la condición mínima e indispensable para que ocurra un diálogo.",
+              correctText: "Intercambio comunicativo entre interlocutores",
+              distractors: [
+                "Coincidencia final de opiniones",
+                "Moderación pública o transmisión",
+                "Un debate formal con cronómetro"
+              ],
+              explanation: "El diálogo requiere al menos dos interlocutores que intercambian mensajes, aun cuando no lleguen a un consenso."
+            },
+            {
+              id: "ras-6",
+              prompt: "Una ESTADÍSTICA descriptiva siempre tiene...",
+              context: "Identifique el rasgo definitorio de la estadística descriptiva.",
+              correctText: "Síntesis o medida de un conjunto de datos",
+              distractors: [
+                "Predicción causal de eventos futuros",
+                "Muestreo aleatorio estratificado",
+                "Software de inteligencia artificial"
+              ],
+              explanation: "La estadística descriptiva organiza, resume y caracteriza datos mediante medidas o tablas; la inferencia y predicción corresponden a otros ámbitos."
+            },
+            {
+              id: "ras-7",
+              prompt: "Un MAPA siempre tiene...",
+              context: "Señale el rasgo esencial que hace que una representación gráfica sea un mapa.",
+              correctText: "Representación espacial de un territorio o superficie",
+              distractors: [
+                "Escala numérica impresa en el margen",
+                "Indicación de rutas de transporte",
+                "Toponimia en idioma oficial"
+              ],
+              explanation: "Un mapa es esencialmente la representación espacial de una superficie o territorio; un croquis o esquema puede carecer de escala numérica formal."
+            }
+          ]
+        },
+        {
+          id: "completar_oraciones",
+          title: "6. Completar Oraciones",
+          subtitle: "Elija la opción que otorga coherencia sintáctica, lógica y semántica óptima al enunciado.",
+          items: [
+            {
+              id: "cor-1",
+              prompt: "Completar oración:",
+              context: "La _______ de los datos no bastó para explicar el fenómeno; hacía falta un marco teórico que _______ las correlaciones observadas.",
+              correctText: "acumulación · dotara de sentido",
+              distractors: [
+                "omisión · borrara",
+                "dispersión · ocultara",
+                "falsificación · anulara"
+              ],
+              explanation: "Acumular datos sin marco teórico es insuficiente; se requiere un marco que dote de sentido a las correlaciones."
+            },
+            {
+              id: "cor-2",
+              prompt: "Completar oración:",
+              context: "Aunque el ensayo era breve, su argumentación resultaba tan _______ que _______ cualquier objeción superficial.",
+              correctText: "sólida · desarticulaba",
+              distractors: [
+                "endeble · alentaba",
+                "difusa · multiplicaba",
+                "frívola · confirmaba"
+              ],
+              explanation: "La conjunción «Aunque» opone brevedad a solidez argumentativa, lo cual permite desarticular objeciones superficiales."
+            },
+            {
+              id: "cor-3",
+              prompt: "Completar oración:",
+              context: "La política ambiental exige _______ a largo plazo, pues las medidas _______ suelen atender solo la urgencia inmediata.",
+              correctText: "planificación · paliativas",
+              distractors: [
+                "improvisación · preventivas",
+                "apatía · estructurales",
+                "indiferencia · sostenibles"
+              ],
+              explanation: "El contraste se establece entre la planificación de largo plazo y las medidas paliativas, enfocadas en aliviar lo inmediato."
+            },
+            {
+              id: "cor-4",
+              prompt: "Completar oración:",
+              context: "El investigador se negó a _______ los resultados preliminares hasta haber _______ la fiabilidad de los instrumentos.",
+              correctText: "difundir · verificado",
+              distractors: [
+                "registrar · ignorado",
+                "redactar · extraviado",
+                "archivar · alterado"
+              ],
+              explanation: "Por rigor científico, no se difunden resultados sin antes haber verificado la fiabilidad instrumental."
+            },
+            {
+              id: "cor-5",
+              prompt: "Completar oración:",
+              context: "La _______ del debate no radicó en la falta de información, sino en la _______ de criterios compartidos para interpretarla.",
+              correctText: "dificultad · ausencia",
+              distractors: [
+                "facilidad · abundancia",
+                "claridad · precisión",
+                "rapidez · certeza"
+              ],
+              explanation: "Si hay información pero no criterios comunes de interpretación, surge una dificultad derivada de la ausencia de esos criterios."
+            },
+            {
+              id: "cor-6",
+              prompt: "Completar oración:",
+              context: "Lejos de _______ el debate crítico, la diversidad de perspectivas lo _______ y obligó a precisar cada premisa.",
+              correctText: "empobrecer · enriqueció",
+              distractors: [
+                "estimular · debilitó",
+                "ampliar · extinguió",
+                "fortalecer · empobreció"
+              ],
+              explanation: "La locución «Lejos de» introduce un contraste: no empobrece el debate, sino que lo enriquece."
+            },
+            {
+              id: "cor-7",
+              prompt: "Completar oración:",
+              context: "Una traducción _______ procura conservar no solo el significado literal, sino también el _______ y la intención del texto original.",
+              correctText: "fiel · matiz",
+              distractors: [
+                "apresurada · descuido",
+                "arbitraria · olvido",
+                "parcial · silencio"
+              ],
+              explanation: "Una traducción fiel busca preservar el sentido, el matiz expresivo y la intención comunicativa de la fuente."
+            }
+          ]
+        },
+        {
+          id: "ordenar_oraciones",
+          title: "7. Ordenar Oraciones",
+          subtitle: "Reconstruya la secuencia lógica, cronológica o expositiva más coherente a partir de los enunciados numerados.",
+          items: [
+            {
+              id: "oor-1",
+              prompt: "Orden de enunciados:",
+              context: "1. Sin embargo, los registros de larga duración muestran que los episodios extremos se han intensificado.\n2. Durante décadas, los cambios climáticos abruptos se consideraron excepciones geológicas aisladas.\n3. Este hallazgo ha impulsado modelos de alerta temprana más sensibles a la variabilidad regional.\n4. En consecuencia, la gestión del riesgo ha dejado de basarse únicamente en promedios históricos.",
+              correctText: "2 → 1 → 4 → 3",
+              distractors: [
+                "1 → 2 → 3 → 4",
+                "2 → 4 → 1 → 3",
+                "3 → 1 → 2 → 4"
+              ],
+              explanation: "Primero se expone la visión antigua (2), luego el contraste empírico (1), la consecuencia en la gestión del riesgo (4) y finalmente el impulso a nuevos modelos (3)."
+            },
+            {
+              id: "oor-2",
+              prompt: "Orden de enunciados:",
+              context: "1. Una vez delimitado el problema, se formula la pregunta de investigación.\n2. Todo proceso riguroso de indagación exige definir con claridad su objeto de estudio.\n3. Solo entonces resulta pertinente seleccionar las técnicas de recolección de datos.\n4. De lo contrario, se corre el riesgo de acumular información irrelevante.",
+              correctText: "2 → 1 → 3 → 4",
+              distractors: [
+                "1 → 2 → 4 → 3",
+                "2 → 3 → 1 → 4",
+                "4 → 2 → 1 → 3"
+              ],
+              explanation: "Inicia con el principio general (2), continúa con la formulación de la pregunta (1), la selección de técnicas (3) y cierra con la advertencia si no se sigue el orden (4)."
+            },
+            {
+              id: "oor-3",
+              prompt: "Orden de enunciados:",
+              context: "1. Al principio, la imprenta de tipos móviles circuló en talleres restringidos a élites letradas.\n2. Con el tiempo, la reducción de costos amplió el acceso a libros y periódicos.\n3. Esta expansión lectora transformó las formas de circulación del conocimiento en Europa.\n4. Así, la lectura dejó de ser un privilegio excepcional para convertirse en práctica social amplia.",
+              correctText: "1 → 2 → 4 → 3",
+              distractors: [
+                "2 → 1 → 3 → 4",
+                "1 → 3 → 2 → 4",
+                "4 → 1 → 2 → 3"
+              ],
+              explanation: "Sigue una progresión cronológica y causal: inicio restringido (1), abaratamiento y mayor acceso (2), cambio en la práctica lectora (4) y transformación en la circulación del saber (3)."
+            },
+            {
+              id: "oor-4",
+              prompt: "Orden de enunciados:",
+              context: "1. Muchos hablantes asumen que una palabra nueva empobrece automáticamente el idioma.\n2. Desde la lingüística descriptiva, en cambio, la innovación léxica suele responder a nuevas necesidades comunicativas.\n3. Por ello, los diccionarios registran usos consolidados sin pretender congelar la lengua.\n4. Lo decisivo no es la aparición del neologismo, sino su adopción real y sostenida por la comunidad.",
+              correctText: "1 → 2 → 4 → 3",
+              distractors: [
+                "1 → 4 → 2 → 3",
+                "2 → 1 → 3 → 4",
+                "3 → 2 → 1 → 4"
+              ],
+              explanation: "Plantea primero la creencia común (1), luego la perspectiva lingüística (2), el criterio decisivo de consolidación (4) y la función de los diccionarios (3)."
+            },
+            {
+              id: "oor-5",
+              prompt: "Orden de enunciados:",
+              context: "1. La urbanización acelerada suele modificar los patrones naturales de infiltración del agua lluvia.\n2. Cuando el suelo se impermeabiliza con asfalto y hormigón, la escorrentía superficial aumenta.\n3. Como resultado, las lluvias intensas generan anegamientos con mayor rapidez en zonas mal drenadas.\n4. Integrar áreas verdes permeables ayuda a mitigar este impacto hidrológico.",
+              correctText: "1 → 2 → 3 → 4",
+              distractors: [
+                "2 → 1 → 4 → 3",
+                "1 → 3 → 2 → 4",
+                "4 → 1 → 2 → 3"
+              ],
+              explanation: "La secuencia avanza desde el fenómeno general (1), el mecanismo de impermeabilización (2), su efecto de anegamiento (3) hasta la medida de mitigación (4)."
+            },
+            {
+              id: "oor-6",
+              prompt: "Orden de enunciados:",
+              context: "1. Leer un texto argumentativo exige distinguir entre la tesis central y los ejemplos ilustrativos.\n2. Confundir ambos planos lleva a tomar un caso particular por una ley general.\n3. Identificar los conectores lógicos facilita seguir cómo se enlazan las razones.\n4. Con esa estructura clara, el lector puede evaluar si la conclusión está realmente justificada.",
+              correctText: "1 → 2 → 3 → 4",
+              distractors: [
+                "1 → 3 → 2 → 4",
+                "2 → 1 → 4 → 3",
+                "3 → 4 → 1 → 2"
+              ],
+              explanation: "Comienza con la distinción clave al leer (1), el error que se evita al hacerla (2), el apoyo de los conectores (3) y la evaluación final de la conclusión (4)."
+            },
+            {
+              id: "oor-7",
+              prompt: "Orden de enunciados:",
+              context: "1. La memoria humana no funciona como una videocámara que almacena grabaciones intactas.\n2. Cada vez que evocamos un recuerdo, el cerebro participa en un proceso de reconstrucción.\n3. En esa reconstrucción pueden influir emociones presentes o información posterior.\n4. Comprender este rasgo evita sobreestimar la infalibilidad literal del recuerdo.",
+              correctText: "1 → 2 → 3 → 4",
+              distractors: [
+                "2 → 1 → 3 → 4",
+                "1 → 3 → 2 → 4",
+                "4 → 2 → 1 → 3"
+              ],
+              explanation: "Descarta la metáfora de la grabación intacta (1), explica la reconstrucción al evocar (2), señala las influencias presentes/posteriores (3) y concluye su implicación práctica (4)."
+            }
+          ]
+        }
+      ],
+
+      /* =====================================================================
+         BLOQUE II: CINCO LECTURAS EXTENSAS (> 500 PALABRAS CADA UNA)
+         Cada lectura incluye 5 preguntas:
+         1. Idea principal
+         2. Título del texto
+         3. Inferencia
+         4. Pregunta literal
+         5. Propósito / enfoque o implicación del pasaje
+      ===================================================================== */
+      readings: [
+        {
+          id: "lectura-1",
+          tabTitle: "Lectura 1: Ciudad y Memoria",
+          label: "Lectura I · Urbanismo y Patrimonio",
+          paragraphs: [
+            "Cuando recorremos el centro histórico de una ciudad andina o de cualquier urbe con capas de asentamiento acumuladas durante siglos, rara vez observamos un escenario estático. Las fachadas de piedra, las plazas porticadas y los trazados estrechos no son simples decorados heredados del pasado, sino el resultado de disputas, adaptaciones técnicas y decisiones políticas que se han sucedido generación tras generación. Quienes analizan el espacio urbano únicamente desde la nostalgia corren el riesgo de congelar la ciudad en una imagen idealizada, como si el patrimonio debiera permanecer inmóvil para conservar su autenticidad. Por el contrario, quienes la reducen a un inventario de metros cuadrados edificables suelen pasar por alto que la arquitectura adquiere sentido cuando alberga vida cotidiana, comercio de proximidad, encuentros vecinales y prácticas culturales activas.",
+            "El debate contemporáneo sobre la preservación urbana gira precisamente en torno a ese equilibrio delicado entre conservar lo valioso y permitir la vitalidad presente. Si un barrio histórico se transforma de manera exclusiva en un escaparate turístico, los residentes habituales pueden verse desplazados por el encarecimiento de la vivienda y la sustitución de talleres, panaderías o librerías por ofertas orientadas solo al visitante ocasional. En ese escenario, la fachada permanece intacta, pero el tejido social que le otorgaba dinamismo se debilita. Del mismo modo, cuando se derriban edificaciones singulares sin evaluación patrimonial ni planificación integral, se borran testimonios materiales insustituibles sobre las técnicas constructivas, los modos de habitar y las transformaciones económicas de épocas anteriores.",
+            "La noción moderna de patrimonio urbano entiende que la conservación no equivale a momificación. Un edificio histórico puede adaptarse a nuevos usos educativos, culturales o residenciales siempre que se respeten sus valores arquitectónicos esenciales y su relación con el entorno. Esto exige criterios técnicos rigurosos, normativas claras y una participación informada de quienes habitan el espacio. Tampoco se trata de oponer tradición y modernidad como polos irreconciliables: muchas ciudades han logrado integrar infraestructuras contemporáneas y espacios públicos accesibles sin destruir la escala humana ni la memoria colectiva de sus barrios.",
+            "Además, la memoria de una ciudad no reside únicamente en los monumentos catalogados o en las grandes obras públicas. También se aloja en las plazas donde confluyen distintas generaciones, en los mercados barriales que articulan redes de abastecimiento y afecto, y en la manera en que los habitantes narran los cambios de su entorno. Cuando las políticas urbanas escuchan estas dimensiones, la planificación deja de ser un ejercicio puramente técnico o especulativo y se convierte en una herramienta para fortalecer la cohesión social.",
+            "En última instancia, cuidar una ciudad histórica significa asumir una responsabilidad compartida entre el Estado, los especialistas, el sector privado y la ciudadanía. Preservar el pasado urbano no consiste en impedir que el presente respire, sino en garantizar que las transformaciones actuales respeten la memoria acumulada y amplíen el bienestar común. Solo así la ciudad continúa siendo un espacio vivo, legible y habitable para quienes la construyen cada día."
+          ],
+          questions: [
+            {
+              id: "l1-q1",
+              type: "Idea Principal",
+              prompt: "¿Cuál es la idea principal del texto?",
+              correctText: "La preservación urbana exige equilibrar el resguardo del patrimonio y la memoria con la vitalidad social y la adaptación habitable del presente.",
+              distractors: [
+                "El turismo en los centros históricos destruye por completo el valor estético de toda arquitectura antigua.",
+                "Los monumentos catalogados son el único testimonio válido de la historia de una ciudad.",
+                "La planificación urbana debe priorizar exclusivamente la construcción de infraestructuras modernas."
+              ],
+              explanation: "El texto sostiene que conservar una ciudad histórica implica armonizar el cuidado de su memoria y patrimonio con la vida cotidiana y la habitabilidad actual, evitando tanto la momificación como el borrado o la expulsión vecinal."
+            },
+            {
+              id: "l1-q2",
+              type: "Título del Texto",
+              prompt: "¿Qué título sintetiza con mayor precisión el contenido del texto?",
+              correctText: "Entre la memoria y la vida cotidiana: el reto de conservar la ciudad",
+              distractors: [
+                "La arquitectura colonial y el declive del comercio barrial",
+                "Guía técnica para restaurar fachadas de piedra en zonas sísmicas",
+                "El fin de los centros históricos frente a la expansión metropolitana"
+              ],
+              explanation: "El título abarca la tensión central del texto entre la memoria histórica/patrimonial y la vida cotidiana o vitalidad urbana."
+            },
+            {
+              id: "l1-q3",
+              type: "Inferencia",
+              prompt: "A partir de lo expuesto en el segundo párrafo, ¿qué se puede inferir sobre la sustitución de comercios locales por oferta exclusivamente turística?",
+              correctText: "Puede alterar la vida comunitaria y desplazar a vecinos habituales aunque se mantenga el aspecto exterior de los edificios.",
+              distractors: [
+                "Garantiza automáticamente la conservación integral de las tradiciones vecinales del barrio.",
+                "Elimina por completo los costos de mantenimiento de las edificaciones históricas.",
+                "Impide que los visitantes recorran las calles o plazas del sector."
+              ],
+              explanation: "El texto señala que convertir un barrio solo en escaparate turístico puede desplazar residentes por el encarecimiento de la vivienda y sustituir comercios cotidianos, debilitando el tejido social pese a mantener las fachadas."
+            },
+            {
+              id: "l1-q4",
+              type: "Pregunta Literal",
+              prompt: "Según el texto, ¿en qué espacios cotidianos también se aloja la memoria de una ciudad, además de los monumentos catalogados o grandes obras?",
+              correctText: "En plazas donde confluyen generaciones, mercados barriales y relatos de los habitantes sobre su entorno.",
+              distractors: [
+                "Exclusivamente en museos privados de acceso restringido a investigadores.",
+                "Únicamente en archivos notariales anteriores al siglo XVIII.",
+                "En centros comerciales periféricos construidos en la última década."
+              ],
+              explanation: "En el cuarto párrafo se indica explícitamente que la memoria urbana también reside en las plazas donde confluyen generaciones, en los mercados barriales y en cómo los habitantes narran los cambios de su entorno."
+            },
+            {
+              id: "l1-q5",
+              type: "Enfoque / Propósito",
+              prompt: "¿Cuál es la actitud del autor frente a la relación entre tradición y modernidad en el espacio urbano?",
+              correctText: "Considera que pueden conciliarse mediante criterios técnicos y planificación que respeten la memoria y el bienestar común.",
+              distractors: [
+                "Las presenta como fuerzas irreconciliables en las que una debe anular a la otra.",
+                "Rechaza cualquier intervención contemporánea por considerarla perjudicial por sí misma.",
+                "Adopta una postura neutral sin pronunciarse sobre cómo gestionar los cambios."
+              ],
+              explanation: "El tercer y quinto párrafos muestran que el autor no opone tradición y modernidad como polos irreconciliables, sino que aboga por integrar cambios respetuosos con la memoria y el bienestar común."
+            }
+          ]
+        },
+        {
+          id: "lectura-2",
+          tabTitle: "Lectura 2: Lenguaje y Cognición",
+          label: "Lectura II · Lingüística y Pensamiento",
+          paragraphs: [
+            "Durante gran parte del siglo XX, la discusión sobre los vínculos entre el lenguaje y el pensamiento osciló entre dos posiciones extremas. Por un lado, las versiones más rígidas del determinismo lingüístico sugerían que la lengua materna aprisionaba la mente humana dentro de un marco cerrado, haciendo casi imposible comprender categorías conceptuales ausentes en el propio idioma. Por otro lado, algunas perspectivas universalistas tendían a tratar el lenguaje como un simple vehículo externo para transmitir ideas ya formadas de manera independiente. Hoy, la investigación interdisciplinaria entre la psicología cognitiva, la lingüística y las neurociencias ofrece una imagen más matizada: el idioma no determina de forma absoluta lo que podemos concebir, pero sí influye en qué aspectos de una experiencia tendemos a notar, organizar y recordar con mayor rapidez.",
+            "Un ejemplo ilustrativo aparece en la manera en que distintas lenguas estructuran el espacio y el tiempo. Mientras que muchos hablantes organizan el espacio de forma egocéntrica —a la izquierda, a la derecha, adelante o atrás de su propio cuerpo—, existen comunidades lingüísticas que emplean de manera habitual marcos geográficos o cardinales, como el norte, el sur, el este o el oeste, incluso en desplazamientos cotidianos dentro de una habitación. Quienes utilizan de forma constante referencias cardinales mantienen una orientación espacial continua que no depende de que giren sobre su propio eje. Esto no significa que un hablante de otro idioma sea incapaz de orientarse por puntos cardinales, sino que el hábito lingüístico refuerza ciertas estrategias cognitivas frente a otras.",
+            "Algo semejante ocurre con el vocabulario cromático, la categorización de objetos o la expresión de la causalidad y la agencia en los eventos. Dos personas pueden observar el mismo accidente doméstico: una puede describirlo destacando la acción intencional de un agente, mientras que otra, influida por construcciones impersonales o pasivas frecuentes en su lengua, puede centrarse más en las circunstancias o en el carácter accidental del suceso. Estas diferencias sutiles afectan la atención selectiva y la memoria episódica sin convertir a los hablantes en prisioneros de su gramática. La plasticidad humana permite aprender nuevos conceptos, traducir ideas complejas y construir puentes entre culturas.",
+            "Reconocer la influencia del lenguaje sobre la cognición también tiene consecuencias relevantes para la educación y la vida pública. Cuando el vocabulario disponible para describir fenómenos sociales, emocionales o científicos es impreciso o pobre, resulta más difícil matizar los argumentos y distinguir entre situaciones distintas. Por el contrario, ampliar el repertorio conceptual y fomentar la lectura reflexiva ayuda a los estudiantes a formular problemas con mayor exactitud, detectar ambigüedades y evaluar evidencias con mayor criterio.",
+            "En suma, el lenguaje funciona menos como una jaula invisible y más como una linterna que ilumina ciertos ángulos de la realidad. Saber qué ilumina y qué puede dejar en penumbra no limita el pensamiento: al contrario, abre un espacio de lucidez crítica para pensar mejor y comunicarnos con mayor responsabilidad."
+          ],
+          questions: [
+            {
+              id: "l2-q1",
+              type: "Idea Principal",
+              prompt: "¿Cuál es la idea principal del texto?",
+              correctText: "El lenguaje no encierra de forma absoluta el pensamiento, pero sí orienta la atención, la organización conceptual y la memoria de los hablantes.",
+              distractors: [
+                "El determinismo lingüístico rígido ha quedado confirmado en todos los ámbitos de la neurociencia actual.",
+                "Las diferencias gramaticales impiden por completo traducir conceptos entre distintas lenguas.",
+                "El vocabulario de una persona carece de impacto en su capacidad para analizar problemas o argumentos."
+              ],
+              explanation: "El texto plantea una postura equilibrada: el lenguaje no aprisiona totalmente la mente, pero influye en cómo se atiende, organiza y recuerda la experiencia, con efectos también en el pensamiento y la educación."
+            },
+            {
+              id: "l2-q2",
+              type: "Título del Texto",
+              prompt: "¿Cuál es el título más adecuado para este texto?",
+              correctText: "Una linterna y no una jaula: cómo influye el lenguaje en el pensamiento",
+              distractors: [
+                "La desaparición de los marcos espaciales en las lenguas modernas",
+                "Cómo memorizar vocabulario técnico sin comprensión lectora",
+                "La supremacía de las construcciones pasivas en el discurso científico"
+              ],
+              explanation: "El cierre sintetiza la metáfora central del texto: el lenguaje no es una jaula que encierre la mente, sino una linterna que ilumina ciertos aspectos de la realidad."
+            },
+            {
+              id: "l2-q3",
+              type: "Inferencia",
+              prompt: "¿Qué se puede inferir a partir del ejemplo sobre la descripción de un accidente doméstico?",
+              correctText: "Las estructuras habituales de una lengua pueden dirigir la atención hacia distintos aspectos de un mismo hecho sin anular la comprensión.",
+              distractors: [
+                "Los hablantes que usan construcciones pasivas no pueden percibir cuándo ocurre una acción intencional.",
+                "Todos los testigos de un evento recuerdan exactamente los mismos detalles con independencia del idioma.",
+                "Las lenguas impiden narrar un mismo suceso desde perspectivas diferentes."
+              ],
+              explanation: "El texto indica que, ante el mismo suceso, las construcciones frecuentes de una lengua pueden llevar a destacar la agencia o las circunstancias accidentales, influyendo en la atención y memoria sin aprisionar al hablante."
+            },
+            {
+              id: "l2-q4",
+              type: "Pregunta Literal",
+              prompt: "Según el texto, ¿qué ocurre en las comunidades lingüísticas que emplean de manera habitual marcos geográficos o cardinales?",
+              correctText: "Mantienen una orientación espacial continua que no depende de que giren sobre su propio eje.",
+              distractors: [
+                "Pierden la capacidad de usar términos relativos como izquierda o derecha en cualquier contexto.",
+                "Utilizan exclusivamente brújulas magnéticas para desplazarse dentro de su vivienda.",
+                "No logran recordar trayectos realizados en espacios cerrados."
+              ],
+              explanation: "En el segundo párrafo se afirma literalmente que quienes usan de forma constante referencias cardinales mantienen una orientación espacial continua sin depender de girar sobre su propio eje."
+            },
+            {
+              id: "l2-q5",
+              type: "Enfoque / Propósito",
+              prompt: "¿Qué función cumple el cuarto párrafo dentro de la argumentación del texto?",
+              correctText: "Proyecta la relación entre lenguaje y cognición hacia el ámbito educativo y el rigor argumentativo.",
+              distractors: [
+                "Refuta con datos estadísticos los experimentos sobre orientación espacial.",
+                "Introduce una anécdota biográfica del autor sobre el aprendizaje de lenguas extranjeras.",
+                "Concluye que la lectura reflexiva es innecesaria para precisar conceptos."
+              ],
+              explanation: "El cuarto párrafo traslada el análisis al plano educativo y público, explicando cómo un repertorio conceptual más amplio y la lectura reflexiva favorecen la precisión y el espíritu crítico."
+            }
+          ]
+        },
+        {
+          id: "lectura-3",
+          tabTitle: "Lectura 3: Evidencia y Ciencia",
+          label: "Lectura III · Método Científico y Evidencia",
+          paragraphs: [
+            "En la conversación pública suele presentarse la ciencia como un repertorio de certezas absolutas e inmutables o, en el extremo opuesto, como una opinión más entre tantas otras. Ambas visiones deforman el modo en que opera el conocimiento científico. La ciencia no ofrece verdades dogmáticas libres de revisión, pero tampoco equivale a una preferencia subjetiva sin respaldo empírico. Su fortaleza reside en un procedimiento autocorrectivo: las hipótesis se someten a pruebas observables, se contrastan con datos, se replican y se refinan o descartan cuando la evidencia acumulada muestra sus límites.",
+            "Uno de los errores más frecuentes al interpretar resultados científicos consiste en confundir correlación con causalidad. Que dos variables cambien de manera conjunta en un periodo determinado no demuestra que una produzca la otra. Puede existir una tercera variable no observada que impulse a ambas, o bien la relación puede ser inversa a la supuesta, o simplemente responder a una coincidencia estadística en una muestra limitada. Distinguir entre asociación y causación exige diseños de investigación cuidadosos, control de variables confusoras y cautela al extrapolar conclusiones.",
+            "Asimismo, el carácter provisional de las conclusiones científicas no es un signo de debilidad, sino de honestidad metodológica. Cuando un modelo se actualiza ante mediciones más precisas o nuevos conjuntos de datos, el conocimiento avanza hacia explicaciones más abarcadoras. Por ejemplo, la transición de marcos explicativos previos a otros más amplios en física o medicina no borró la utilidad práctica de las reglas anteriores en sus rangos habituales, pero sí precisó dónde dejaban de ser suficientes.",
+            "En tiempos de circulación acelerada de información, la facilidad para difundir titulares llamativos multiplica el riesgo de tomar hallazgos preliminares, estudios observacionales acotados o correlaciones aisladas por consensos cerrados. Frente a ese ruido, la alfabetización científica no exige que cada ciudadano sea especialista en todas las disciplinas, sino que sepa formular preguntas básicas: ¿qué evidencia respalda esta afirmación?, ¿cuál fue el tamaño y el alcance del estudio?, ¿existe consenso o debate activo entre expertos?",
+            "Cultivar esa actitud crítica protege tanto el rigor de la práctica científica como la calidad de las decisiones colectivas. Reconocer los márgenes de incertidumbre y el valor de la evidencia verificable permite tomar decisiones más prudentes en salud, tecnología o política pública, sin caer ni en la credulidad ingenua ni en el escepticismo cínico."
+          ],
+          questions: [
+            {
+              id: "l3-q1",
+              type: "Idea Principal",
+              prompt: "¿Cuál es la idea principal del texto?",
+              correctText: "El valor de la ciencia radica en su carácter autocorrectivo y basado en evidencia, lo que exige evitar tanto el dogma como el escepticismo cínico o la confusión entre correlación y causalidad.",
+              distractors: [
+                "La ciencia produce verdades absolutas e inmutables que jamás requieren revisión ni actualización.",
+                "La correlación estadística entre dos variables siempre prueba una relación causal directa.",
+                "Solo los especialistas de laboratorio pueden evaluar con sentido crítico los titulares públicos."
+              ],
+              explanation: "El texto explica que la ciencia avanza mediante revisión y evidencia, advierte contra confundir correlación y causalidad, y promueve una actitud crítica equilibrada ante la información."
+            },
+            {
+              id: "l3-q2",
+              type: "Título del Texto",
+              prompt: "¿Qué título recoge mejor el sentido global del texto?",
+              correctText: "Evidencia, revisión y rigor: cómo entender el conocimiento científico",
+              distractors: [
+                "Por qué las estadísticas siempre engañan en la investigación médica",
+                "La eliminación de la incertidumbre en los modelos físicos modernos",
+                "El impacto de las redes sociales en la redacción de artículos académicos"
+              ],
+              explanation: "El título sintetiza los ejes del texto: la evidencia, la autocorrección/revisión y el rigor necesario para interpretar el conocimiento científico."
+            },
+            {
+              id: "l3-q3",
+              type: "Inferencia",
+              prompt: "De acuerdo con el tercer párrafo, ¿qué se puede inferir cuando un modelo científico es reemplazado o ampliado por otro más preciso?",
+              correctText: "La actualización amplía el alcance explicativo sin que ello implique que toda aplicación previa haya sido inútil en su contexto.",
+              distractors: [
+                "Toda la investigación anterior queda demostrada como fraudulenta y sin ningún valor.",
+                "La ciencia ha dejado de utilizar datos empíricos para guiarse por intuiciones.",
+                "El nuevo modelo no volverá a ser revisado bajo ninguna circunstancia futura."
+              ],
+              explanation: "El tercer párrafo indica que actualizar un modelo ante mejores mediciones o datos hace avanzar el conocimiento y señala dónde dejan de ser suficientes las reglas anteriores, sin borrar su utilidad práctica en sus rangos habituales."
+            },
+            {
+              id: "l3-q4",
+              type: "Pregunta Literal",
+              prompt: "Según el segundo párrafo, ¿qué puede explicar que dos variables cambien juntas sin que una cause la otra?",
+              correctText: "Una tercera variable no observada, una relación causal inversa o una coincidencia estadística en una muestra limitada.",
+              distractors: [
+                "La ausencia total de datos numéricos en el experimento.",
+                "La aplicación estricta de experimentos controlados aleatorizados.",
+                "La coincidencia exacta entre la hipótesis inicial y el consenso público."
+              ],
+              explanation: "El texto enumera explícitamente esos factores al explicar por qué correlación no equivale a causalidad."
+            },
+            {
+              id: "l3-q5",
+              type: "Enfoque / Propósito",
+              prompt: "¿Cuál es el propósito del autor al plantear preguntas como «¿qué evidencia respalda esta afirmación?» en el cuarto párrafo?",
+              correctText: "Ofrecer criterios prácticos de evaluación crítica para interpretar afirmaciones científicas en la esfera pública.",
+              distractors: [
+                "Demostrar que las preguntas de los ciudadanos carecen de utilidad frente a los titulares.",
+                "Sustituir la revisión por pares de las revistas académicas por encuestas generales.",
+                "Exigir que cada persona memorice fórmulas técnicas antes de leer noticias."
+              ],
+              explanation: "El cuarto párrafo propone preguntas orientadoras para que cualquier lector evalúe la solidez y el alcance de lo que se afirma públicamente."
+            }
+          ]
+        },
+        {
+          id: "lectura-4",
+          tabTitle: "Lectura 4: Agua y Cuencas",
+          label: "Lectura IV · Ecología y Gestión Hídrica",
+          paragraphs: [
+            "Las cuencas hidrográficas funcionan como sistemas interconectados en los que lo que ocurre en las partes altas repercute, tarde o temprano, en los valles, humedales y zonas costeras situados aguas abajo. En las regiones de montaña, los bosques nativos, los páramos y los suelos con cobertura vegetal cumplen un papel decisivo en la regulación del ciclo hídrico: amortiguan el impacto directo de las lluvias, favorecen la infiltración lenta hacia los acuíferos subterráneos y ayudan a sostener el caudal durante los meses de menor precipitación. Cuando esa cobertura se degrada por incendios reiterados, expansión agrícola no planificada o sobrepastoreo, la capacidad de retención disminuye y aumenta la vulnerabilidad frente a sequías prolongadas y crecidas súbitas.",
+            "Sin embargo, la gestión del agua suele fragmentarse entre sectores que actúan de manera aislada. El suministro urbano, la agricultura, la generación hidroeléctrica y la conservación ecológica muchas veces compiten por el mismo recurso sin una visión sistémica de la cuenca. Si las decisiones se toman únicamente para resolver necesidades puntuales de corto plazo, sin considerar la recarga de los ecosistemas ni la calidad del agua retornada, el sistema entero se vuelve más frágil. La contaminación por vertidos sin tratamiento o el uso ineficiente en el riego no solo reducen la disponibilidad real de agua apta, sino que encarecen los costos posteriores de potabilización y saneamiento.",
+            "Frente a este panorama, numerosos especialistas coinciden en que la seguridad hídrica depende tanto de la infraestructura gris —embalses, tuberías y plantas de tratamiento— como de la llamada infraestructura verde o natural. Proteger cabeceras de cuenca, restaurar riberas y conservar humedales no compite necesariamente con las obras de ingeniería; por el contrario, reduce la sedimentación en los embalses, modera los picos de caudal y mejora la regulación natural del agua a escala de paisaje.",
+            "Asimismo, una gobernanza hídrica sostenible requiere información transparente, monitoreo continuo y acuerdos equitativos entre los distintos usuarios de la cuenca. Los agricultores, las comunidades locales, las empresas y las autoridades municipales experimentan los riesgos hídricos de formas distintas, por lo que las soluciones duraderas suelen construirse combinando conocimiento técnico con saberes locales sobre el comportamiento estacional de ríos y quebradas.",
+            "En definitiva, el agua no es un recurso ilimitado ni un bien aislado de los ecosistemas que la sostienen. Entender la cuenca como una unidad ecológica y social permite anticipar desequilibrios y diseñar políticas más justas y resilientes, capaces de atender las necesidades presentes sin comprometer la disponibilidad futura."
+          ],
+          questions: [
+            {
+              id: "l4-q1",
+              type: "Idea Principal",
+              prompt: "¿Cuál es la idea principal del texto?",
+              correctText: "La seguridad hídrica requiere gestionar las cuencas de manera integral, articulando la protección de ecosistemas naturales, la infraestructura técnica y acuerdos entre actores.",
+              distractors: [
+                "Las obras de ingeniería hidráulica son innecesarias si se prohíbe toda actividad agrícola en las cuencas.",
+                "Los problemas de escasez de agua se resuelven únicamente ampliando las redes de tuberías urbanas.",
+                "Las partes bajas de una cuenca no reciben ningún efecto de lo que ocurre en las zonas altas."
+              ],
+              explanation: "El texto expone la interconexión de las cuencas, los riesgos de la gestión fragmentada y la necesidad de combinar ecosistemas saludables, infraestructura y gobernanza compartida."
+            },
+            {
+              id: "l4-q2",
+              type: "Título del Texto",
+              prompt: "¿Qué título expresa de manera más completa el tema del texto?",
+              correctText: "Cuencas conectadas: ecosistemas, infraestructura y gobernanza del agua",
+              distractors: [
+                "Cómo construir embalses en zonas de alta montaña sin estudios previos",
+                "El ciclo hidrológico en regiones desérticas sin vegetación",
+                "Ventajas y desventajas del riego tecnificado en cultivos tropicales"
+              ],
+              explanation: "El título reúne los aspectos centrales tratados: la conexión de la cuenca, el rol de los ecosistemas y la infraestructura, y la gobernanza del agua."
+            },
+            {
+              id: "l4-q3",
+              type: "Inferencia",
+              prompt: "A partir de lo señalado en el primer y tercer párrafos, ¿qué sucedería si se degradan severamente las zonas altas de una cuenca?",
+              correctText: "Se debilitaría la regulación natural del agua, aumentando el riesgo de sequías estacionales, crecidas repentinas y sedimentación.",
+              distractors: [
+                "Aumentaría de forma permanente la reserva subterránea de agua potable sin necesidad de lluvias.",
+                "Desaparecería por completo la necesidad de planificar el uso del agua en los valles.",
+                "Se fortalecería automáticamente la filtración natural del suelo."
+              ],
+              explanation: "El texto indica que degradar la cobertura en zonas altas reduce la retención e infiltración, elevando la vulnerabilidad ante sequías y crecidas súbitas, además de que la falta de protección ecológica incrementa la sedimentación en embalses."
+            },
+            {
+              id: "l4-q4",
+              type: "Pregunta Literal",
+              prompt: "Según el texto, ¿qué consecuencias generan los vertidos sin tratamiento o el uso ineficiente en el riego?",
+              correctText: "Reducen la disponibilidad real de agua apta y encarecen los costos posteriores de potabilización y saneamiento.",
+              distractors: [
+                "Aumentan de manera natural el caudal de los ríos en época seca.",
+                "Eliminan la competencia entre sectores urbanos y agrícolas.",
+                "Hacen innecesario el monitoreo de la calidad del agua."
+              ],
+              explanation: "En el segundo párrafo se afirma literalmente que la contaminación por vertidos sin tratamiento o el uso ineficiente en el riego reducen la disponibilidad de agua apta y encarecen la potabilización y el saneamiento."
+            },
+            {
+              id: "l4-q5",
+              type: "Enfoque / Propósito",
+              prompt: "¿Qué relación establece el texto entre infraestructura gris e infraestructura verde?",
+              correctText: "Las presenta como complementarias y sinérgicas cuando se integran dentro de una gestión sistémica de la cuenca.",
+              distractors: [
+                "Sostiene que la infraestructura gris debe destruirse para dar paso a la verde.",
+                "Afirma que la infraestructura verde carece de efectos sobre los embalses o caudales.",
+                "Indica que ambos conceptos significan exactamente lo mismo en ingeniería civil."
+              ],
+              explanation: "El tercer párrafo señala que la infraestructura verde y la gris no compiten necesariamente y que la protección o restauración natural ayuda a reducir sedimentación y moderar picos de caudal."
+            }
+          ]
+        },
+        {
+          id: "lectura-5",
+          tabTitle: "Lectura 5: Ética y Tecnología",
+          label: "Lectura V · Tecnología y Responsabilidad Pública",
+          paragraphs: [
+            "Cada innovación tecnológica relevante altera no solo los instrumentos con los que trabajamos, sino también las rutinas cotidianas, las formas de cooperación y los criterios con los que evaluamos lo justo y lo conveniente. Los sistemas automatizados y los modelos algorítmicos de apoyo a la decisión prometen agilizar procesos complejos, detectar patrones en grandes volúmenes de información y reducir tareas repetitivas. Sin embargo, delegar decisiones sensibles —como la selección de candidatos, la evaluación crediticia, el diagnóstico clínico o la asignación de recursos públicos— en sistemas opacos plantea interrogantes éticos y jurídicos que no se resuelven únicamente con mayor velocidad de cálculo.",
+            "Un problema central de los sistemas automatizados radica en la posibilidad de reproducir o amplificar sesgos presentes en los datos históricos con los que fueron entrenados. Si los registros pasados reflejan desigualdades estructurales, exclusiones territoriales o errores humanos sistemáticos, un algoritmo entrenado sobre ellos puede presentar sus resultados bajo una apariencia de neutralidad matemática cuando, en realidad, perpetúa inequidades. A ello se suma la llamada opacidad técnica: cuando quienes toman decisiones o quienes resultan afectados no pueden comprender las razones básicas de una recomendación o rechazo, se dificulta la rendición de cuentas y la posibilidad de impugnar un error.",
+            "Por este motivo, el diseño y la implementación de tecnologías de decisión exigen supervisión humana significativa y criterios claros de transparencia acordes al nivel de riesgo. No todos los usos entrañan el mismo impacto: filtrar una recomendación musical o sugerir una ruta vial no conlleva las mismas consecuencias que influir en el acceso a la salud, la educación o la libertad de una persona. Distinguir niveles de riesgo permite concentrar los controles más estrictos, las auditorías independientes y la revisión humana allí donde los errores tienen mayor peso social.",
+            "La responsabilidad frente a la tecnología tampoco recae exclusivamente en los desarrolladores de software. Las instituciones que adoptan estas herramientas deben definir propósitos legítimos, capacitar a sus equipos, resguardar la privacidad de los datos y mantener mecanismos accesibles de revisión y apelación. Cuando una organización invoca «el sistema» para eludir su responsabilidad frente a un ciudadano perjudicado, debilita la confianza pública y desnaturaliza el sentido de la herramienta.",
+            "En última instancia, la tecnología debe estar al servicio de fines humanos deliberados y verificables. Incorporar criterios éticos desde el diseño y mantener la deliberación democrática sobre los límites de la automatización no frena la innovación útil: la orienta para que amplíe oportunidades y proteja la dignidad de las personas."
+          ],
+          questions: [
+            {
+              id: "l5-q1",
+              type: "Idea Principal",
+              prompt: "¿Cuál es la idea principal del texto?",
+              correctText: "El uso de sistemas automatizados exige transparencia, supervisión acorde al riesgo y responsabilidad institucional para evitar sesgos, opacidad y pérdida de rendición de cuentas.",
+              distractors: [
+                "Los algoritmos son siempre neutrales y objetivos porque operan mediante cálculos matemáticos.",
+                "La automatización debe prohibirse en todos los sectores sin distinguir el nivel de riesgo.",
+                "La responsabilidad ética de una tecnología corresponde únicamente a quien programa el código."
+              ],
+              explanation: "El texto advierte sobre los sesgos históricos y la opacidad de los sistemas automatizados, y plantea supervisión proporcional al riesgo y responsabilidad institucional."
+            },
+            {
+              id: "l5-q2",
+              type: "Título del Texto",
+              prompt: "¿Cuál es el título más apropiado para esta lectura?",
+              correctText: "Automatización, sesgos y responsabilidad: límites éticos de los sistemas de decisión",
+              distractors: [
+                "Cómo programar redes neuronales para eliminar todo error humano",
+                "Historia de las calculadoras mecánicas y las bases de datos relacionales",
+                "La sustitución definitiva de los jueces y médicos por algoritmos autónomos"
+              ],
+              explanation: "El título resume los temas nucleares del texto: automatización, posibles sesgos, opacidad y responsabilidad en sistemas de decisión."
+            },
+            {
+              id: "l5-q3",
+              type: "Inferencia",
+              prompt: "A partir del segundo párrafo, ¿qué se infiere sobre la aparente neutralidad de un sistema entrenado con datos sesgados?",
+              correctText: "La formalización matemática no garantiza imparcialidad si los datos de partida arrastran desigualdades o errores previos.",
+              distractors: [
+                "Los datos históricos sesgados se corrigen solos por el simple hecho de procesarse con rapidez.",
+                "Un algoritmo nunca puede reflejar desigualdades sociales si utiliza información pasada.",
+                "La imparcialidad de un sistema depende exclusivamente de la cantidad de datos, sin importar su origen."
+              ],
+              explanation: "El segundo párrafo explica que los datos históricos pueden contener desigualdades o errores sistemáticos y que la apariencia de neutralidad matemática puede ocultar la reproducción de inequidades."
+            },
+            {
+              id: "l5-q4",
+              type: "Pregunta Literal",
+              prompt: "Según el cuarto párrafo, ¿qué debilita una organización cuando invoca «el sistema» para eludir su responsabilidad ante un ciudadano perjudicado?",
+              correctText: "Debilita la confianza pública y desnaturaliza el sentido de la herramienta.",
+              distractors: [
+                "Aumenta automáticamente la precisión estadística del modelo.",
+                "Elimina la necesidad de proteger la privacidad de los datos.",
+                "Garantiza la aprobación inmediata de auditorías externas."
+              ],
+              explanation: "En el cuarto párrafo se señala literalmente que recurrir a «el sistema» para eludir responsabilidad debilita la confianza pública y desnaturaliza el sentido de la herramienta."
+            },
+            {
+              id: "l5-q5",
+              type: "Enfoque / Propósito",
+              prompt: "¿Qué postura adopta el texto frente a la innovación tecnológica?",
+              correctText: "Defiende una innovación guiada por criterios éticos, supervisión humana y deliberación democrática, sin rechazar su utilidad.",
+              distractors: [
+                "Adopta una postura tecnófoba que condena cualquier avance tecnológico.",
+                "Considera que los criterios éticos retrasan sin beneficio el progreso social.",
+                "Sostiene que las decisiones algorítmicas no deben tener mecanismos de apelación."
+              ],
+              explanation: "El último párrafo afirma explícitamente que incorporar criterios éticos y deliberación democrática no frena la innovación útil, sino que la orienta para ampliar oportunidades y proteger la dignidad."
+            }
+          ]
+        }
+      ],
+
+      /* =====================================================================
+         BLOQUE III: CONCLUSIONES LÓGICAS (3 PREGUNTAS)
+      ===================================================================== */
+      logicSection: {
+        id: "conclusiones_logicas",
+        title: "Conclusiones Lógicas",
+        subtitle: "Evalúe qué conclusión se sigue válidamente de las premisas dadas, sin añadir supuestos externos no garantizados.",
+        items: [
+          {
+            id: "log-1",
+            prompt: "Conclusión Lógica 1",
+            context: "Premisa 1: Todo proyecto de investigación que recibe financiamiento público debe presentar un informe de impacto social.\nPremisa 2: Ningún proyecto que omite la rendición de cuentas conserva el financiamiento asignado.\nPremisa 3: El proyecto «Andes Verdes» recibió financiamiento público.",
+            correctText: "El proyecto «Andes Verdes» debe presentar un informe de impacto social.",
+            distractors: [
+              "El proyecto «Andes Verdes» ha omitido la rendición de cuentas y perdió su financiamiento.",
+              "Todo proyecto que presenta un informe de impacto social recibe financiamiento público.",
+              "Ningún proyecto con financiamiento privado elabora informes de impacto social."
+            ],
+            explanation: "Por aplicación directa de la Premisa 1 y la Premisa 3 (modus ponens), si «Andes Verdes» recibió financiamiento público, debe presentar un informe de impacto social. Las otras opciones introducen afirmaciones no probadas o invierten condicionales."
+          },
+          {
+            id: "log-2",
+            prompt: "Conclusión Lógica 2",
+            context: "Premisa 1: Si una muestra estadística está sesgada, entonces sus estimaciones poblacionales pueden verse distorsionadas.\nPremisa 2: Las estimaciones de este estudio no presentan distorsión alguna.",
+            correctText: "La muestra estadística de este estudio no está sesgada (asumiendo que la distorsión es condición necesaria del sesgo según el enunciado).",
+            distractors: [
+              "La muestra estadística de este estudio fue recolectada mediante sorteo simple.",
+              "Ningún estudio con estimaciones sin distorsión utiliza muestras amplias.",
+              "Si una muestra no está sesgada, es imposible que arroje estimaciones precisas."
+            ],
+            explanation: "De «Si P (muestra sesgada), entonces Q (pueden verse distorsionadas)» y «no Q (no presentan distorsión)», por contraposición/modus tollens sobre el antecedente de la regla dada se concluye que no se cumple la condición de sesgo descrita."
+          },
+          {
+            id: "log-3",
+            prompt: "Conclusión Lógica 3",
+            context: "Premisa 1: Algunos estudiantes de primer semestre asisten al taller de redacción académica.\nPremisa 2: Todos los asistentes al taller de redacción académica reciben retroalimentación personalizada.",
+            correctText: "Algunos estudiantes de primer semestre reciben retroalimentación personalizada.",
+            distractors: [
+              "Todos los estudiantes de primer semestre reciben retroalimentación personalizada.",
+              "Ningún estudiante que no asista al taller recibe retroalimentación personalizada.",
+              "Quienes reciben retroalimentación personalizada pertenecen exclusivamente al primer semestre."
+            ],
+            explanation: "Si algunos estudiantes de primer semestre asisten al taller (Premisa 1) y todos los que asisten reciben retroalimentación (Premisa 2), entonces esos estudiantes de primer semestre que asisten reciben retroalimentación personalizada."
+          }
+        ]
+      }
+    };
+
+    /**
+     * =========================================================================
+     * ESTADO DE LA APLICACIÓN Y UTILIDADES
+     * =========================================================================
+     */
+    const TOTAL_SECONDS = 30 * 60; // 30 minutos exactos
+
+    const state = {
+      phase: "intro", // 'intro' | 'exam' | 'results'
+      remainingSeconds: TOTAL_SECONDS,
+      timerInterval: null,
+      sections: [], // Lista ordenada de secciones activas (7 verbales + 5 lecturas + 1 lógica = 13 secciones)
+      activeSectionIndex: 0,
+      answers: {}, // { [questionId]: selectedOptionId }
+      reviewFilter: "all", // 'all' | 'incorrect' | 'correct'
+      darkMode: false,
+      pendingConfirmAction: null
+    };
+
+    /**
+     * Baraja un arreglo usando el algoritmo Fisher-Yates para garantizar aleatoriedad
+     * uniforme sin patrones predecibles.
+     */
+    function shuffleArray(array) {
+      const copy = array.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    /**
+     * Construye una nueva instancia barajada de todas las secciones y preguntas
+     * para que las opciones de respuesta cambien de orden en cada intento.
+     */
+    function buildShuffledExam() {
+      const preparedSections = [];
+
+      // 1. Secciones verbales (7)
+      EXAM_DATA.verbalSections.forEach((sec) => {
+        preparedSections.push({
+          id: sec.id,
+          kind: "verbal",
+          title: sec.title,
+          subtitle: sec.subtitle,
+          categoryLabel: sec.title,
+          questions: sec.items.map((q, idx) => ({
+            ...q,
+            numberInSection: idx + 1,
+            sectionTitle: sec.title,
+            categoryLabel: sec.title,
+            options: buildShuffledOptions(q.id, q.correctText, q.distractors)
+          }))
+        });
+      });
+
+      // 2. Secciones de lectura (5 lecturas x 5 preguntas = 25 preguntas)
+      EXAM_DATA.readings.forEach((rec, rIdx) => {
+        preparedSections.push({
+          id: rec.id,
+          kind: "reading",
+          title: rec.tabTitle,
+          subtitle: rec.label,
+          categoryLabel: "Comprensión Lectora",
+          paragraphs: rec.paragraphs,
+          questions: rec.questions.map((q, qIdx) => ({
+            ...q,
+            numberInSection: qIdx + 1,
+            sectionTitle: `${rec.tabTitle} (${q.type})`,
+            categoryLabel: "Comprensión Lectora",
+            readingTitle: rec.label,
+            options: buildShuffledOptions(q.id, q.correctText, q.distractors)
+          }))
+        });
+      });
+
+      // 3. Sección de Conclusiones Lógicas (3 preguntas)
+      preparedSections.push({
+        id: EXAM_DATA.logicSection.id,
+        kind: "logic",
+        title: `8. ${EXAM_DATA.logicSection.title}`,
+        subtitle: EXAM_DATA.logicSection.subtitle,
+        categoryLabel: "Conclusiones Lógicas",
+        questions: EXAM_DATA.logicSection.items.map((q, idx) => ({
+          ...q,
+          numberInSection: idx + 1,
+          sectionTitle: EXAM_DATA.logicSection.title,
+          categoryLabel: "Conclusiones Lógicas",
+          options: buildShuffledOptions(q.id, q.correctText, q.distractors)
+        }))
+      });
+
+      return preparedSections;
+    }
+
+    /**
+     * Genera las 4 opciones con letras visuales A, B, C, D asignadas DESPUÉS de barajar,
+     * de modo que el literal correcto varíe aleatoriamente en cada pregunta y sesión.
+     */
+    function buildShuffledOptions(questionId, correctText, distractors) {
+      const rawOptions = [
+        { text: correctText, isCorrect: true },
+        ...distractors.map((d) => ({ text: d, isCorrect: false }))
+      ];
+      const shuffled = shuffleArray(rawOptions);
+      const letters = ["A", "B", "C", "D"];
+
+      return shuffled.map((opt, index) => ({
+        id: `${questionId}-opt-${letters[index]}`,
+        letter: letters[index],
+        text: opt.text,
+        isCorrect: opt.isCorrect
+      }));
+    }
+
+    /**
+     * Cuenta el total de preguntas del simulador.
+     */
+    function getTotalQuestionsCount() {
+      return state.sections.reduce((acc, sec) => acc + sec.questions.length, 0);
+    }
+
+    /**
+     * Cuenta cuántas preguntas ha respondido el usuario hasta el momento.
+     */
+    function getAnsweredCount() {
+      return Object.keys(state.answers).length;
+    }
+
+    /**
+     * Formatea segundos en formato MM:SS.
+     */
+    function formatTime(totalSec) {
+      const safeSec = Math.max(0, totalSec);
+      const mins = Math.floor(safeSec / 60);
+      const secs = safeSec % 60;
+      return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}`;
+    }
+
+    /**
+     * Muestra una notificación no bloqueante dentro de la interfaz.
+     */
+    function showNotification(message, options = {}) {
+      const banner = document.getElementById("notificationBanner");
+      const inner = document.getElementById("notificationInner");
+      const textEl = document.getElementById("notificationText");
+      const actionsEl = document.getElementById("notificationActions");
+
+      const tone = options.tone || "info";
+      inner.className = "rounded-2xl p-4 border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 shadow-sm ";
+
+      if (tone === "warning") {
+        inner.className += "bg-amber-50 dark:bg-amber-950/50 border-amber-300 dark:border-amber-700 text-amber-950 dark:text-amber-100";
+      } else if (tone === "success") {
+        inner.className += "bg-emerald-50 dark:bg-emerald-950/50 border-emerald-300 dark:border-emerald-700 text-emerald-950 dark:text-emerald-100";
+      } else {
+        inner.className += "bg-blue-50 dark:bg-blue-950/50 border-blue-200 dark:border-blue-800 text-blue-950 dark:text-blue-100";
+      }
+
+      textEl.textContent = message;
+      actionsEl.innerHTML = "";
+
+      if (options.confirmLabel && typeof options.onConfirm === "function") {
+        const confirmBtn = document.createElement("button");
+        confirmBtn.type = "button";
+        confirmBtn.className = "px-3.5 py-1.5 rounded-xl bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer";
+        confirmBtn.textContent = options.confirmLabel;
+        confirmBtn.addEventListener("click", () => {
+          hideNotification();
+          options.onConfirm();
+        });
+
+        const cancelBtn = document.createElement("button");
+        cancelBtn.type = "button";
+        cancelBtn.className = "px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer";
+        cancelBtn.textContent = options.cancelLabel || "Cancelar";
+        cancelBtn.addEventListener("click", hideNotification);
+
+        actionsEl.appendChild(confirmBtn);
+        actionsEl.appendChild(cancelBtn);
+      } else {
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "px-3 py-1.5 rounded-xl bg-white/80 dark:bg-slate-800 border border-slate-300 dark:border-slate-700 text-xs font-semibold cursor-pointer";
+        closeBtn.textContent = "Entendido";
+        closeBtn.addEventListener("click", hideNotification);
+        actionsEl.appendChild(closeBtn);
+      }
+
+      banner.classList.remove("hidden");
+    }
+
+    function hideNotification() {
+      document.getElementById("notificationBanner").classList.add("hidden");
+    }
+
+    /**
+     * Actualiza el cronómetro y el estilo visual cuando queda poco tiempo.
+     */
+    function updateTimerUI() {
+      const display = document.getElementById("timerDisplay");
+      const box = document.getElementById("timerBox");
+      display.textContent = formatTime(state.remainingSeconds);
+
+      box.classList.remove(
+        "border-amber-400", "bg-amber-50", "dark:bg-amber-950/40",
+        "border-rose-500", "bg-rose-50", "dark:bg-rose-950/40"
+      );
+
+      if (state.remainingSeconds <= 180) {
+        // Menos de 3 minutos: alerta roja suave
+        box.classList.add("border-rose-500", "bg-rose-50", "dark:bg-rose-950/40");
+        display.className = "text-rose-700 dark:text-rose-300 font-extrabold";
+      } else if (state.remainingSeconds <= 600) {
+        // Menos de 10 minutos: advertencia ámbar
+        box.classList.add("border-amber-400", "bg-amber-50", "dark:bg-amber-950/40");
+        display.className = "text-amber-700 dark:text-amber-300 font-extrabold";
+      } else {
+        display.className = "text-slate-800 dark:text-slate-100";
+      }
+    }
+
+    /**
+     * Inicia el temporizador de 30 minutos.
+     */
+    function startTimer() {
+      stopTimer();
+      updateTimerUI();
+
+      state.timerInterval = setInterval(() => {
+        if (state.phase !== "exam") {
+          stopTimer();
+          return;
+        }
+        state.remainingSeconds -= 1;
+        updateTimerUI();
+
+        if (state.remainingSeconds === 300) {
+          showNotification("Quedan 5 minutos para finalizar la prueba de 30 minutos.", { tone: "warning" });
+        }
+
+        if (state.remainingSeconds <= 0) {
+          stopTimer();
+          finalizeExam(true);
+        }
+      }, 1000);
+    }
+
+    function stopTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    /**
+     * Actualiza los contadores de progreso en la cabecera.
+     */
+    function updateProgressUI() {
+      const total = getTotalQuestionsCount() || 77;
+      const answered = getAnsweredCount();
+      const pct = Math.round((answered / total) * 100);
+
+      document.getElementById("answeredCount").textContent = String(answered);
+      document.getElementById("totalCount").textContent = String(total);
+      document.getElementById("topProgressBar").style.width = `${pct}%`;
+
+      // Refresca el badge de cada pestaña de sección
+      state.sections.forEach((sec, idx) => {
+        const tabBtn = document.querySelector(`[data-section-tab="${idx}"]`);
+        if (tabBtn) {
+          const secAnswered = sec.questions.filter((q) => Boolean(state.answers[q.id])).length;
+          const badge = tabBtn.querySelector(".sec-counter");
+          if (badge) {
+            badge.textContent = `${secAnswered}/${sec.questions.length}`;
+          }
+        }
+      });
+    }
+
+    /**
+     * Inicia o reinicia el examen desde cero con opciones recién barajadas.
+     */
+    function startNewExam() {
+      hideNotification();
+      state.sections = buildShuffledExam();
+      state.answers = {};
+      state.activeSectionIndex = 0;
+      state.remainingSeconds = TOTAL_SECONDS;
+      state.phase = "exam";
+      state.reviewFilter = "all";
+
+      document.getElementById("introSection").classList.add("hidden");
+      document.getElementById("resultsSection").classList.add("hidden");
+      document.getElementById("examSection").classList.remove("hidden");
+      document.getElementById("progressBadge").classList.remove("hidden");
+      document.getElementById("progressBadge").classList.add("flex");
+
+      const primaryBtn = document.getElementById("primaryActionBtn");
+      primaryBtn.textContent = "Entregar Prueba";
+      primaryBtn.className = "px-3.5 sm:px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer";
+
+      renderSectionTabs();
+      renderActiveSection();
+      updateProgressUI();
+      startTimer();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /**
+     * Renderiza las pestañas superiores de navegación entre secciones.
+     */
+    function renderSectionTabs() {
+      const container = document.getElementById("sectionTabs");
+      container.innerHTML = "";
+
+      state.sections.forEach((sec, idx) => {
+        const isActive = idx === state.activeSectionIndex;
+        const secAnswered = sec.questions.filter((q) => Boolean(state.answers[q.id])).length;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.setAttribute("data-section-tab", String(idx));
+        btn.className = isActive
+          ? "px-3.5 py-2 rounded-xl bg-blue-700 text-white text-xs font-bold flex items-center gap-2 transition cursor-pointer shadow-sm"
+          : "px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 text-xs font-semibold flex items-center gap-2 transition cursor-pointer";
+
+        btn.innerHTML = `
+          <span>${escapeHTML(sec.title)}</span>
+          <span class="sec-counter px-1.5 py-0.5 rounded-md text-[11px] font-bold ${isActive ? "bg-white/20 text-white" : "bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300"}">${secAnswered}/${sec.questions.length}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          state.activeSectionIndex = idx;
+          renderSectionTabs();
+          renderActiveSection();
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        });
+
+        container.appendChild(btn);
+      });
+
+      // Actualiza botones de anterior/siguiente
+      document.getElementById("prevSectionBtn").disabled = state.activeSectionIndex === 0;
+      document.getElementById("prevSectionBtn").classList.toggle("opacity-40", state.activeSectionIndex === 0);
+      document.getElementById("nextSectionBtn").disabled = state.activeSectionIndex === state.sections.length - 1;
+      document.getElementById("nextSectionBtn").classList.toggle("opacity-40", state.activeSectionIndex === state.sections.length - 1);
+    }
+
+    /**
+     * Renderiza la sección activa (verbal, lectura extensa con panel lateral/superior, o lógica).
+     */
+    function renderActiveSection() {
+      const container = document.getElementById("activeSectionContainer");
+      const sec = state.sections[state.activeSectionIndex];
+      if (!sec) return;
+
+      container.innerHTML = "";
+
+      // Encabezado de la sección
+      const secHeader = document.createElement("div");
+      secHeader.className = "rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm";
+      secHeader.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span class="text-xs font-bold uppercase tracking-wider text-blue-700 dark:text-blue-400">
+            Sección ${state.activeSectionIndex + 1} de ${state.sections.length}
+          </span>
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">
+            ${sec.questions.length} ${sec.questions.length === 1 ? "pregunta" : "preguntas"}
+          </span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold mt-1">${escapeHTML(sec.title)}</h2>
+        <p class="text-sm text-slate-600 dark:text-slate-400 mt-1">${escapeHTML(sec.subtitle)}</p>
+      `;
+      container.appendChild(secHeader);
+
+      if (sec.kind === "reading") {
+        // Layout en dos columnas en pantallas grandes para leer el texto extenso y responder cómodamente
+        const grid = document.createElement("div");
+        grid.className = "grid grid-cols-1 lg:grid-cols-12 gap-6 items-start";
+
+        const wordCount = sec.paragraphs.join(" ").trim().split(/\s+/).length;
+
+        const textCard = document.createElement("article");
+        textCard.className = "lg:col-span-7 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 sm:p-7 shadow-sm lg:sticky lg:top-20 lg:max-h-[calc(100vh-6.5rem)] lg:overflow-y-auto reading-prose";
+        textCard.innerHTML = `
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-3 mb-4 border-b border-slate-200 dark:border-slate-800">
+            <span class="text-xs font-bold uppercase tracking-wider text-amber-600 dark:text-amber-400">${escapeHTML(sec.subtitle)}</span>
+            <span class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">
+              ${wordCount} palabras
+            </span>
+          </div>
+          ${sec.paragraphs.map((p) => `<p class="text-sm sm:text-[15.5px] text-slate-800 dark:text-slate-200">${escapeHTML(p)}</p>`).join("")}
+        `;
+
+        const questionsCol = document.createElement("div");
+        questionsCol.className = "lg:col-span-5 space-y-4";
+        sec.questions.forEach((q) => {
+          questionsCol.appendChild(createQuestionCard(q));
+        });
+
+        grid.appendChild(textCard);
+        grid.appendChild(questionsCol);
+        container.appendChild(grid);
+      } else {
+        // Lista de tarjetas de preguntas para secciones verbales y conclusiones lógicas
+        const list = document.createElement("div");
+        list.className = "space-y-4";
+        sec.questions.forEach((q) => {
+          list.appendChild(createQuestionCard(q));
+        });
+        container.appendChild(list);
+      }
+    }
+
+    /**
+     * Crea una tarjeta interactiva de pregunta con 4 opciones barajadas.
+     */
+    function createQuestionCard(q) {
+      const card = document.createElement("div");
+      card.className = "rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 shadow-sm transition";
+
+      const selectedId = state.answers[q.id];
+
+      const topBar = document.createElement("div");
+      topBar.className = "flex items-center justify-between gap-2 mb-2";
+      topBar.innerHTML = `
+        <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/60 text-blue-800 dark:text-blue-200 text-xs font-bold">
+          Ítem ${q.numberInSection}${q.type ? ` · ${escapeHTML(q.type)}` : ""}
+        </span>
+        <span class="text-xs text-slate-400 dark:text-slate-500 font-medium">
+          ${selectedId ? "Respondida" : "Pendiente"}
+        </span>
+      `;
+      card.appendChild(topBar);
+
+      const promptEl = document.createElement("h3");
+      promptEl.className = "text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug";
+      promptEl.textContent = q.prompt;
+      card.appendChild(promptEl);
+
+      if (q.context) {
+        const ctxEl = document.createElement("p");
+        ctxEl.className = "mt-2 text-sm text-slate-700 dark:text-slate-300 leading-relaxed whitespace-pre-line bg-slate-50 dark:bg-slate-800/60 p-3.5 rounded-xl border border-slate-200/70 dark:border-slate-700/70";
+        ctxEl.textContent = q.context;
+        card.appendChild(ctxEl);
+      }
+
+      const optionsBox = document.createElement("div");
+      optionsBox.className = "mt-4 grid grid-cols-1 gap-2.5";
+
+      q.options.forEach((opt) => {
+        const isSelected = selectedId === opt.id;
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = isSelected
+          ? "w-full text-left p-3.5 rounded-xl border-2 border-blue-600 bg-blue-50 dark:bg-blue-950/50 text-slate-900 dark:text-white flex items-start gap-3 transition cursor-pointer shadow-xs"
+          : "w-full text-left p-3.5 rounded-xl border border-slate-200 dark:border-slate-700 hover:border-blue-400 dark:hover:border-blue-500 hover:bg-slate-50 dark:hover:bg-slate-800/70 text-slate-800 dark:text-slate-200 flex items-start gap-3 transition cursor-pointer";
+
+        btn.innerHTML = `
+          <span class="w-7 h-7 rounded-lg flex items-center justify-center text-xs font-extrabold shrink-0 mt-0.5 ${isSelected ? "bg-blue-700 text-white" : "bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300"}">
+            ${opt.letter}
+          </span>
+          <span class="text-sm leading-relaxed font-medium">${escapeHTML(opt.text)}</span>
+        `;
+
+        btn.addEventListener("click", () => {
+          state.answers[q.id] = opt.id;
+          updateProgressUI();
+          // Re-renderiza la tarjeta para reflejar la selección inmediatamente
+          const freshCard = createQuestionCard(q);
+          card.replaceWith(freshCard);
+        });
+
+        optionsBox.appendChild(btn);
+      });
+
+      card.appendChild(optionsBox);
+      return card;
+    }
+
+    /**
+     * Solicita confirmación antes de finalizar si aún hay preguntas sin responder.
+     */
+    function requestFinalizeExam() {
+      if (state.phase !== "exam") return;
+
+      const total = getTotalQuestionsCount();
+      const answered = getAnsweredCount();
+      const unanswered = total - answered;
+
+      if (unanswered > 0) {
+        showNotification(
+          `Tienes ${unanswered} ${unanswered === 1 ? "pregunta sin responder" : "preguntas sin responder"} de ${total}. ¿Deseas entregar el simulador de todas formas?`,
+          {
+            tone: "warning",
+            confirmLabel: "Sí, calificar ahora",
+            cancelLabel: "Seguir respondiendo",
+            onConfirm: () => finalizeExam(false)
+          }
+        );
+      } else {
+        finalizeExam(false);
+      }
+    }
+
+    /**
+     * Calcula la calificación final, muestra el resumen por categoría y habilita la revisión detallada.
+     */
+    function finalizeExam(byTimeout) {
+      stopTimer();
+      hideNotification();
+      state.phase = "results";
+
+      document.getElementById("examSection").classList.add("hidden");
+      document.getElementById("introSection").classList.add("hidden");
+      document.getElementById("resultsSection").classList.remove("hidden");
+
+      const primaryBtn = document.getElementById("primaryActionBtn");
+      primaryBtn.textContent = "Nuevo Simulador";
+      primaryBtn.className = "px-3.5 sm:px-4 py-2 rounded-xl bg-blue-700 hover:bg-blue-800 active:scale-[0.99] text-white text-xs sm:text-sm font-semibold shadow-sm transition cursor-pointer";
+
+      let totalQuestions = 0;
+      let totalCorrect = 0;
+
+      // Acumulador por categoría
+      const categoryStats = new Map();
+
+      state.sections.forEach((sec) => {
+        sec.questions.forEach((q) => {
+          totalQuestions += 1;
+          const chosenOpt = q.options.find((o) => o.id === state.answers[q.id]);
+          const isCorrect = Boolean(chosenOpt && chosenOpt.isCorrect);
+          if (isCorrect) totalCorrect += 1;
+
+          const cat = q.categoryLabel || sec.categoryLabel;
+          if (!categoryStats.has(cat)) {
+            categoryStats.set(cat, { correct: 0, total: 0 });
+          }
+          const stat = categoryStats.get(cat);
+          stat.total += 1;
+          if (isCorrect) stat.correct += 1;
+        });
+      });
+
+      const pct = totalQuestions > 0 ? Math.round((totalCorrect / totalQuestions) * 100) : 0;
+      document.getElementById("scoreFraction").textContent = `${totalCorrect}/${totalQuestions}`;
+      document.getElementById("scorePercentage").textContent = `${pct}%`;
+
+      const statusTag = document.getElementById("resultStatusTag");
+      const resultMsg = document.getElementById("resultMessage");
+
+      if (byTimeout) {
+        statusTag.textContent = "Tiempo Agotado (30:00)";
+        resultMsg.textContent = "El cronómetro de 30 minutos concluyó y tu prueba se calificó automáticamente con las respuestas registradas.";
+      } else {
+        statusTag.textContent = "Prueba Calificada";
+        if (pct >= 80) {
+          resultMsg.textContent = "Excelente dominio verbal y lógico. Mantienes un nivel sólido de precisión léxica, inferencia lectora y deducción.";
+        } else if (pct >= 60) {
+          resultMsg.textContent = "Buen desempeño general. Revisar las preguntas falladas te ayudará a consolidar inferencias finas y relaciones de precisión.";
+        } else {
+          resultMsg.textContent = "Buen punto de partida para calibrar el ritmo de los 30 minutos. Analiza las explicaciones de cada ítem antes de iniciar un nuevo intento barajado.";
+        }
+      }
+
+      // Renderiza tarjetas de desglose por categoría
+      const breakdownGrid = document.getElementById("categoryBreakdownGrid");
+      breakdownGrid.innerHTML = "";
+
+      categoryStats.forEach((stat, catName) => {
+        const catPct = Math.round((stat.correct / stat.total) * 100);
+        const itemCard = document.createElement("div");
+        itemCard.className = "rounded-2xl bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700 p-3.5";
+        itemCard.innerHTML = `
+          <div class="text-xs font-bold text-slate-600 dark:text-slate-300 truncate">${escapeHTML(catName)}</div>
+          <div class="mt-1 flex items-baseline justify-between">
+            <span class="text-lg font-extrabold text-slate-900 dark:text-white">${stat.correct}/${stat.total}</span>
+            <span class="text-xs font-bold ${catPct >= 70 ? "text-emerald-600 dark:text-emerald-400" : "text-amber-600 dark:text-amber-400"}">${catPct}%</span>
+          </div>
+        `;
+        breakdownGrid.appendChild(itemCard);
+      });
+
+      renderReviewList();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    /**
+     * Renderiza la lista de preguntas para revisión según el filtro seleccionado
+     * ('all' | 'incorrect' | 'correct').
+     */
+    function renderReviewList() {
+      const container = document.getElementById("reviewListContainer");
+      container.innerHTML = "";
+
+      // Actualiza estilo de botones de filtro
+      document.querySelectorAll(".filter-btn").forEach((btn) => {
+        const isCurrent = btn.getAttribute("data-filter") === state.reviewFilter;
+        btn.className = isCurrent
+          ? "filter-btn px-3.5 py-2 rounded-xl text-xs font-bold bg-blue-700 text-white cursor-pointer"
+          : "filter-btn px-3.5 py-2 rounded-xl text-xs font-semibold bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer";
+      });
+
+      let renderedCount = 0;
+
+      state.sections.forEach((sec) => {
+        sec.questions.forEach((q) => {
+          const chosenOpt = q.options.find((o) => o.id === state.answers[q.id]);
+          const correctOpt = q.options.find((o) => o.isCorrect);
+          const isCorrect = Boolean(chosenOpt && chosenOpt.isCorrect);
+
+          if (state.reviewFilter === "correct" && !isCorrect) return;
+          if (state.reviewFilter === "incorrect" && isCorrect) return;
+
+          renderedCount += 1;
+
+          const card = document.createElement("div");
+          card.className = `rounded-2xl bg-white dark:bg-slate-900 border p-5 shadow-sm ${isCorrect ? "border-emerald-300 dark:border-emerald-800" : "border-rose-300 dark:border-rose-800"}`;
+
+          const statusPill = isCorrect
+            ? `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-200">Correcta</span>`
+            : `<span class="px-2.5 py-1 rounded-full text-xs font-bold bg-rose-100 dark:bg-rose-950 text-rose-800 dark:text-rose-200">${chosenOpt ? "Incorrecta" : "Sin responder"}</span>`;
+
+          card.innerHTML = `
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                ${escapeHTML(q.sectionTitle)} · Ítem ${q.numberInSection}
+              </span>
+              ${statusPill}
+            </div>
+            <h4 class="text-base font-bold text-slate-900 dark:text-white">${escapeHTML(q.prompt)}</h4>
+            ${q.context ? `<p class="mt-2 text-sm text-slate-600 dark:text-slate-300 whitespace-pre-line bg-slate-50 dark:bg-slate-800/60 p-3 rounded-xl">${escapeHTML(q.context)}</p>` : ""}
+
+            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-sm">
+              <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+                <div class="text-xs font-semibold text-slate-500 dark:text-slate-400">Tu respuesta</div>
+                <div class="font-semibold mt-0.5 ${isCorrect ? "text-emerald-700 dark:text-emerald-300" : "text-rose-700 dark:text-rose-300"}">
+                  ${chosenOpt ? `${chosenOpt.letter}) ${escapeHTML(chosenOpt.text)}` : "No marcada"}
+                </div>
+              </div>
+              <div class="p-3 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800">
+                <div class="text-xs font-semibold text-emerald-800 dark:text-emerald-300">Respuesta correcta</div>
+                <div class="font-semibold text-emerald-900 dark:text-emerald-200 mt-0.5">
+                  ${correctOpt ? `${correctOpt.letter}) ${escapeHTML(correctOpt.text)}` : ""}
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 p-3.5 rounded-xl bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200/70 dark:border-blue-800/60 text-xs sm:text-sm text-slate-700 dark:text-slate-200 leading-relaxed">
+              <span class="font-bold text-blue-800 dark:text-blue-300">Justificación: </span>
+              ${escapeHTML(q.explanation)}
+            </div>
+          `;
+
+          container.appendChild(card);
+        });
+      });
+
+      if (renderedCount === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-8 text-center text-sm text-slate-500 dark:text-slate-400">
+            No hay preguntas que coincidan con este filtro.
+          </div>
+        `;
+      }
+    }
+
+    /**
+     * Escapa caracteres HTML para evitar inyección en textos dinámicos.
+     */
+    function escapeHTML(str) {
+      return String(str)
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    /**
+     * Alterna entre modo claro y modo oscuro respetando inicialmente la preferencia del sistema.
+     */
+    function applyTheme(isDark) {
+      state.darkMode = isDark;
+      const root = document.documentElement;
+      const icon = document.getElementById("themeIcon");
+      if (isDark) {
+        root.classList.add("dark");
+        icon.textContent = "☀️";
+      } else {
+        root.classList.remove("dark");
+        icon.textContent = "🌙";
+      }
+    }
+
+    /**
+     * Inicializa los eventos de la interfaz al cargar el documento.
+     */
+    function initApp() {
+      try {
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(prefersDark);
+
+        // Prepara una estructura inicial para mostrar el total real de ítems en la cabecera
+        state.sections = buildShuffledExam();
+        updateProgressUI();
+        updateTimerUI();
+
+        document.getElementById("themeToggleBtn").addEventListener("click", () => {
+          applyTheme(!state.darkMode);
+        });
+
+        document.getElementById("startExamBtn").addEventListener("click", startNewExam);
+        document.getElementById("retakeExamBtn").addEventListener("click", startNewExam);
+
+        document.getElementById("previewStructureBtn").addEventListener("click", () => {
+          showNotification(
+            "El simulador incluye 7 secciones verbales (7 preguntas cada una = 49), 5 lecturas de más de 500 palabras (5 preguntas por lectura = 25) y 3 preguntas de conclusiones lógicas, con un cronómetro de 30 minutos.",
+            { tone: "info" }
+          );
+        });
+
+        document.getElementById("primaryActionBtn").addEventListener("click", () => {
+          if (state.phase === "intro") {
+            startNewExam();
+          } else if (state.phase === "exam") {
+            requestFinalizeExam();
+          } else if (state.phase === "results") {
+            startNewExam();
+          }
+        });
+
+        document.getElementById("submitExamBtn").addEventListener("click", requestFinalizeExam);
+
+        document.getElementById("prevSectionBtn").addEventListener("click", () => {
+          if (state.activeSectionIndex > 0) {
+            state.activeSectionIndex -= 1;
+            renderSectionTabs();
+            renderActiveSection();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        });
+
+        document.getElementById("nextSectionBtn").addEventListener("click", () => {
+          if (state.activeSectionIndex < state.sections.length - 1) {
+            state.activeSectionIndex += 1;
+            renderSectionTabs();
+            renderActiveSection();
+            window.scrollTo({ top: 0, behavior: "smooth" });
+          }
+        });
+
+        document.querySelectorAll(".filter-btn").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            state.reviewFilter = btn.getAttribute("data-filter") || "all";
+            renderReviewList();
+          });
+        });
+      } catch (err) {
+        showNotification("Ocurrió un error al inicializar el simulador. Recarga la vista para reintentar.", { tone: "warning" });
+      }
+    }
+
+    document.addEventListener("DOMContentLoaded", initApp);
+  </script>
+</body>
+</html>
